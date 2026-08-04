@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas por Regional — D1</title>
+<style>
+  :root{
+    color-scheme: light;
+    --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
+    --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
+    --accent:#256abf; --accent-2:#184f95;
+    --pos:#006300; --neg:#d03b3b;
+    --c1:#2a78d6; --c2:#eb6834; --c3:#1baf7a; --c4:#eda100;
+    --c5:#e87ba4; --c6:#008300; --c7:#4a3aa7; --cother:#b8b6ad;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+      --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+      --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+      --accent:#3987e5; --accent-2:#86b6ef;
+      --pos:#0ca30c; --neg:#e66767;
+      --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500;
+      --c5:#d55181; --c6:#008300; --c7:#9085e9; --cother:#6b6a64;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+    --accent:#3987e5; --accent-2:#86b6ef;
+    --pos:#0ca30c; --neg:#e66767;
+    --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500;
+    --c5:#d55181; --c6:#008300; --c7:#9085e9; --cother:#6b6a64;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--plane);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.45}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
+  header h1{font-size:22px;margin:0 0 4px;letter-spacing:-0.01em}
+  header p{margin:0;color:var(--ink-2);font-size:13px}
+  .src{margin-top:8px;color:var(--muted);font-size:12px}
+  code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:.92em}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+
+  .controls{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:flex-end;padding:16px;margin:20px 0}
+  .ctl{display:flex;flex-direction:column;gap:6px}
+  .ctl label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+  select,input[type=number]{background:var(--surface);color:var(--ink);border:1px solid var(--axis);border-radius:8px;
+    padding:8px 10px;font-size:13px;font-family:inherit}
+  input[type=number]{width:110px;font-variant-numeric:tabular-nums}
+  .seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
+  .seg button{background:var(--surface);color:var(--ink-2);border:0;padding:8px 15px;font-size:13px;
+    font-family:inherit;cursor:pointer;font-weight:600;border-left:1px solid var(--axis)}
+  .seg button:first-child{border-left:0}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .kpi{padding:16px 18px}
+  .kpi .k-label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .kpi .k-val{font-size:25px;font-weight:700;margin-top:6px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:12px;color:var(--ink-2);margin-top:2px}
+  .kpi .k-val .cur{font-size:13px;color:var(--muted);font-weight:600;margin-right:4px}
+  .up{color:var(--pos)} .down{color:var(--neg)}
+
+  .hero{padding:20px 22px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+  .hero .htxt .hl{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  .hero .htxt .hv{font-size:40px;font-weight:800;letter-spacing:-0.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .hero .htxt .hs{font-size:13px;color:var(--ink-2);margin-top:4px}
+  .hero .hv .cur{font-size:20px;color:var(--muted);font-weight:600;margin-right:6px}
+
+  section{margin-bottom:26px}
+  .sec-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 12px;gap:12px;flex-wrap:wrap}
+  .sec-head h2{font-size:16px;margin:0;letter-spacing:-0.01em}
+  .sec-head .hint{font-size:12px;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+
+  .chart{padding:12px 8px 6px}
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:6px 16px 14px}
+  .legend .lk{display:inline-flex;align-items:center;gap:6px;cursor:default}
+  .lk .box{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+  .bars{display:flex;flex-direction:column;gap:8px;padding:14px 16px}
+  .bar-row{display:grid;grid-template-columns:52px 1fr 120px;align-items:center;gap:12px}
+  .bar-row .name{font-size:13px;color:var(--ink-2);font-weight:600}
+  .bar-track{background:var(--surface-2);border-radius:5px;height:18px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:4px;min-width:2px;transition:width .25s}
+  .bar-row .val{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .dtable-wrap{overflow-x:auto}
+  table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  table.dt th,table.dt td{padding:9px 14px;font-size:13px;text-align:right;border-bottom:1px solid var(--grid)}
+  table.dt th:first-child,table.dt td:first-child{text-align:left}
+  table.dt thead th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;
+    letter-spacing:.04em;cursor:pointer;user-select:none}
+  table.dt thead th:hover{color:var(--accent)}
+  table.dt tbody tr:hover{background:var(--surface-2)}
+  table.dt tfoot td{font-weight:700;border-top:2px solid var(--axis)}
+  .swatch{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px}
+
+  .tooltip{position:fixed;pointer-events:none;z-index:50;background:var(--ink);color:var(--surface);
+    padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;opacity:0;transition:opacity .1s;
+    max-width:280px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .notes{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+  .notes b{color:var(--ink-2)}
+  @media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Ventas por Regional — D1</h1>
+    <p>Venta neta mensual por división regional y proyección de cierre de año. <span id="rango"></span></p>
+    <p class="src">Fuente: <code>KOBA_REPORTE_SALES_BY_ITEM_DAY_VIEW</code> (<code>queries/ventas.sql</code>) · métrica = <code>SUM(INGRESO)</code>. Cifras en <b>billones de COP</b> (B = 10¹²), 2 decimales.</p>
+  </header>
+
+  <div class="card hero" id="hero"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card controls">
+    <div class="ctl">
+      <label>Año (participación y ranking)</label>
+      <select id="selYear"></select>
+    </div>
+    <div class="ctl">
+      <label>Barras apiladas</label>
+      <div class="seg" id="segGran"></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <h2>Venta neta por regional</h2>
+      <span class="hint" id="stackHint"></span>
+    </div>
+    <div class="card chart"><svg id="stack" viewBox="0 0 1000 380" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="legend" id="stackLeg"></div>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <div class="sec-head"><h2>Ranking de regionales</h2><span class="hint" id="rankHint"></span></div>
+      <div class="card bars" id="rank"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Participación</h2><span class="hint" id="pieHint"></span></div>
+      <div class="card chart" style="padding:16px"><svg id="pie" viewBox="0 0 320 320" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="legend" id="pieLeg"></div>
+    </section>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <h2>Forecast — cierre de venta 2026</h2>
+      <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+        <div class="ctl"><label>Escenario</label><div class="seg" id="segScen"></div></div>
+        <div class="ctl"><label>Crecimiento anual %</label><input type="number" id="growth" step="0.5"></div>
+      </div>
+    </div>
+    <div class="card hero" id="fcHero" style="margin-bottom:16px"></div>
+
+    <div class="sec-head" style="margin-top:4px"><h2>Escenarios de lo que queda de 2026</h2><span class="hint" id="boxHint"></span></div>
+    <div class="grid2" style="grid-template-columns:1.7fr 1fr;margin-bottom:6px">
+      <div>
+        <div class="card chart" style="padding:14px 10px 8px"><svg id="boxMonthly" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="legend"><span class="lk"><span class="box" style="background:color-mix(in srgb,var(--accent) 35%,transparent);border:1.5px solid var(--accent)"></span>Caja: pesimista→optimista (±5 pp)</span><span class="lk"><span class="line" style="width:16px;border-top:1.5px solid var(--axis);display:inline-block"></span>Bigote: escenarios extremos (±10 pp)</span><span class="lk"><span class="box" style="width:14px;height:3px;background:var(--accent)"></span>Base</span><span class="lk"><span class="box" style="border:1.5px solid var(--c1);border-radius:50%;background:transparent"></span>2025 real</span></div>
+      </div>
+      <div>
+        <div class="card chart" style="padding:14px 6px 8px"><svg id="boxClose" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="legend"><span class="lk"><span class="box" style="background:var(--c2);border-radius:50%"></span>Escenario seleccionado</span></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <div class="card chart"><svg id="fcAnnual" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="legend"><span class="lk"><span class="box" style="background:var(--accent)"></span>Venta ejecutada</span><span class="lk"><span class="box" style="background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 3px,transparent 3px,transparent 6px);border:1px solid var(--accent)"></span>Proyección Ago–Dic 2026</span></div>
+      </div>
+      <div>
+        <div class="card chart"><svg id="fcMonthly" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="legend"><span class="lk"><span class="box" style="background:var(--c1)"></span>2025</span><span class="lk"><span class="box" style="background:var(--accent)"></span>2026 ejecutado</span><span class="lk"><span class="line" style="width:20px;border-top:2px dashed var(--c2);display:inline-block"></span>2026 proyectado</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Detalle por regional</h2><span class="hint">Clic en encabezados para ordenar · proyección con escenario actual</span></div>
+    <div class="card dtable-wrap"><table class="dt" id="detail"></table></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Notas metodológicas</h2></div>
+    <div class="card" style="padding:16px 18px">
+      <p class="notes">
+        <b>Datos.</b> Venta neta (<code>INGRESO</code>) por división regional, agregada por mes desde 2016. El año 2026 está <b>parcial</b> (hasta el último mes disponible). Las 13 regionales son las divisiones 6010–6130 (ATN, ATS, BOS, CNB, CST, VAL, SAN, BAQ, EJE, SAB, ATO, VDU, BON).<br>
+        <b>Colores.</b> En apiladas y torta se muestran las 7 regionales de mayor venta histórica; el resto se agrupa en <i>Otras</i> (el ranking y el detalle muestran las 13).<br>
+        <b>Forecast (cierre 2026).</b> Método estacional YoY: la venta de los meses aún no ejecutados se estima como la venta del mismo mes de 2025 × (1 + crecimiento). El crecimiento <i>base</i> = variación acumulada 2026 vs 2025 (mismos meses); los escenarios lo ajustan ±. Así, <b>cierre 2026 = ejecutado 2026 + proyección de meses restantes</b>. Es una estimación; recalibre el crecimiento según su expectativa comercial.
+      </p>
+    </div>
+  </section>
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const SALES = {"regions": ["ATN", "ATS", "BOS", "CNB", "CST", "VAL", "SAN", "BAQ", "EJE", "SAB", "ATO", "VDU", "BON"], "data": [{"mes": "2016-01", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-02", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-03", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-04", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-05", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-06", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-07", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-08", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-09", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-10", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-11", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2016-12", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-01", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-02", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-03", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-04", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-05", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-06", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-07", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-08", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-09", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-10", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-11", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2017-12", "ATN": 0.0, "ATS": 0.0, "BOS": 0.0, "CNB": 0.0, "CST": 0.0, "VAL": 0.0, "SAN": 0.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-01", "ATN": 1410972559.0, "ATS": 2413951296.0, "BOS": 1031662288.0, "CNB": 1015298812.0, "CST": 686341344.0, "VAL": 2605645356.0, "SAN": 180611840.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-02", "ATN": 1076874628.0, "ATS": 1742913457.0, "BOS": 992196299.0, "CNB": 1034940232.0, "CST": 587834898.0, "VAL": 2306061110.0, "SAN": 106922133.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-03", "ATN": 36321455747.0, "ATS": 60106194483.0, "BOS": 34233803876.0, "CNB": 34559915877.0, "CST": 22069307107.0, "VAL": 71349844552.0, "SAN": 6224878897.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-04", "ATN": 34789679210.0, "ATS": 57827419336.0, "BOS": 33311529085.0, "CNB": 32931431724.0, "CST": 20460790576.0, "VAL": 67612732383.0, "SAN": 6629769953.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-05", "ATN": 36075191311.0, "ATS": 60738493022.0, "BOS": 61506402935.0, "CNB": 35062557259.0, "CST": 29264801715.0, "VAL": 69624266383.0, "SAN": 7453330497.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-06", "ATN": 37137531405.0, "ATS": 60964906873.0, "BOS": 60674682294.0, "CNB": 34931879686.0, "CST": 30137653703.0, "VAL": 70283756671.0, "SAN": 8712427645.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-07", "ATN": 39511143037.0, "ATS": 64321053924.0, "BOS": 64216838809.0, "CNB": 36313114515.0, "CST": 32100206382.0, "VAL": 74857104729.0, "SAN": 10928916424.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-08", "ATN": 35705874012.0, "ATS": 58608349937.0, "BOS": 58795369804.0, "CNB": 32964983774.0, "CST": 28645625158.0, "VAL": 68480335040.0, "SAN": 10403719721.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-09", "ATN": 39319353475.0, "ATS": 63133704320.0, "BOS": 63534236980.0, "CNB": 35316375872.0, "CST": 30933786059.0, "VAL": 75094155848.0, "SAN": 11597974942.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-10", "ATN": 37621228205.0, "ATS": 61587565207.0, "BOS": 60056948662.0, "CNB": 33151150097.0, "CST": 31422642694.0, "VAL": 72945687305.0, "SAN": 11181882080.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-11", "ATN": 38122249749.0, "ATS": 61108128172.0, "BOS": 58978180890.0, "CNB": 32907500470.0, "CST": 31295119442.0, "VAL": 75592923209.0, "SAN": 11107618378.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2018-12", "ATN": 45842484996.0, "ATS": 71392824182.0, "BOS": 65123514762.0, "CNB": 37131913507.0, "CST": 38888077963.0, "VAL": 88029676854.0, "SAN": 14193685588.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-01", "ATN": 43709235176.0, "ATS": 65202202411.0, "BOS": 58703443120.0, "CNB": 33418660343.0, "CST": 33996318513.0, "VAL": 79487260757.0, "SAN": 14018399786.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-02", "ATN": 44363495628.0, "ATS": 63118355728.0, "BOS": 60557919884.0, "CNB": 33694134388.0, "CST": 34573931187.0, "VAL": 78837199355.0, "SAN": 15188578138.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-03", "ATN": 52628614950.0, "ATS": 73775376732.0, "BOS": 69492220066.0, "CNB": 38755183864.0, "CST": 40517801124.0, "VAL": 88996688168.0, "SAN": 18248286967.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-04", "ATN": 49754222769.0, "ATS": 71036588968.0, "BOS": 63632012639.0, "CNB": 35758656590.0, "CST": 37027811573.0, "VAL": 83741930796.0, "SAN": 19174190535.0, "BAQ": 0.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-05", "ATN": 53915541227.0, "ATS": 77876966343.0, "BOS": 68491257689.0, "CNB": 38439091877.0, "CST": 39242874177.0, "VAL": 89802426998.0, "SAN": 21181201117.0, "BAQ": 1344689415.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-06", "ATN": 57656968979.0, "ATS": 80495103420.0, "BOS": 69107083961.0, "CNB": 39390952437.0, "CST": 42495979692.0, "VAL": 92452003534.0, "SAN": 23053471661.0, "BAQ": 5376217951.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-07", "ATN": 59288032960.0, "ATS": 82166784384.0, "BOS": 72432174023.0, "CNB": 41296675007.0, "CST": 43739985663.0, "VAL": 93859787846.0, "SAN": 25291725190.0, "BAQ": 7496170888.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-08", "ATN": 61555600663.0, "ATS": 83709907562.0, "BOS": 73561860906.0, "CNB": 42242676568.0, "CST": 44248757720.0, "VAL": 95738774069.0, "SAN": 27626321665.0, "BAQ": 8501454989.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-09", "ATN": 61196009622.0, "ATS": 83272025945.0, "BOS": 72957675200.0, "CNB": 42387189786.0, "CST": 43161223612.0, "VAL": 94653755540.0, "SAN": 30463109316.0, "BAQ": 9442705502.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-10", "ATN": 62724425531.0, "ATS": 84949977307.0, "BOS": 71123407743.0, "CNB": 41943905276.0, "CST": 42769406772.0, "VAL": 95865881154.0, "SAN": 32444004694.0, "BAQ": 11092870526.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-11", "ATN": 62506412582.0, "ATS": 83900107798.0, "BOS": 71478142108.0, "CNB": 42879487347.0, "CST": 42820887182.0, "VAL": 94216887478.0, "SAN": 33162203331.0, "BAQ": 11529932613.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2019-12", "ATN": 72172480875.0, "ATS": 93952009707.0, "BOS": 76889910444.0, "CNB": 47119665222.0, "CST": 51151800834.0, "VAL": 107927198572.0, "SAN": 38217561619.0, "BAQ": 14792456239.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-01", "ATN": 69401448128.0, "ATS": 85649556633.0, "BOS": 69345772560.0, "CNB": 42996844603.0, "CST": 48148224383.0, "VAL": 100124976395.0, "SAN": 34236676080.0, "BAQ": 19494711816.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-02", "ATN": 75532927587.0, "ATS": 86031743301.0, "BOS": 74590994998.0, "CNB": 45075386473.0, "CST": 51695802045.0, "VAL": 103088691175.0, "SAN": 35384962529.0, "BAQ": 22084599786.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-03", "ATN": 100001683789.0, "ATS": 103565187663.0, "BOS": 99314333701.0, "CNB": 61333740595.0, "CST": 69104419095.0, "VAL": 129743001860.0, "SAN": 49513057823.0, "BAQ": 32290836032.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-04", "ATN": 83788198334.0, "ATS": 86279555197.0, "BOS": 88721756041.0, "CNB": 49894278881.0, "CST": 57073642071.0, "VAL": 115279182635.0, "SAN": 42257126880.0, "BAQ": 29526854314.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-05", "ATN": 95375280868.0, "ATS": 95763032908.0, "BOS": 100844423952.0, "CNB": 53620286526.0, "CST": 63285103995.0, "VAL": 123001878689.0, "SAN": 42271903636.0, "BAQ": 34414864653.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-06", "ATN": 94255157408.0, "ATS": 95220702287.0, "BOS": 92834075085.0, "CNB": 52026019335.0, "CST": 61307104827.0, "VAL": 122294328780.0, "SAN": 43143408861.0, "BAQ": 35951328625.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-07", "ATN": 88196761403.0, "ATS": 91467806921.0, "BOS": 97042943443.0, "CNB": 53312447241.0, "CST": 65418861531.0, "VAL": 128168972851.0, "SAN": 46020350893.0, "BAQ": 37156997540.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-08", "ATN": 80771848333.0, "ATS": 86392941791.0, "BOS": 92679771700.0, "CNB": 52973967199.0, "CST": 68183505429.0, "VAL": 126132650432.0, "SAN": 42294340649.0, "BAQ": 36057245583.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-09", "ATN": 95644033622.0, "ATS": 97888008391.0, "BOS": 88309211387.0, "CNB": 53797322896.0, "CST": 69515236407.0, "VAL": 131588653420.0, "SAN": 47037039590.0, "BAQ": 40034997562.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-10", "ATN": 104503313108.0, "ATS": 104672946882.0, "BOS": 95857265226.0, "CNB": 57229204611.0, "CST": 75055533528.0, "VAL": 139540035293.0, "SAN": 51625805388.0, "BAQ": 45972441316.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-11", "ATN": 100606099046.0, "ATS": 100190759595.0, "BOS": 93479059348.0, "CNB": 54564261536.0, "CST": 71598072388.0, "VAL": 134728562609.0, "SAN": 50264966985.0, "BAQ": 45404032278.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2020-12", "ATN": 115639357736.0, "ATS": 115089395164.0, "BOS": 97429397051.0, "CNB": 62122389894.0, "CST": 77832326719.0, "VAL": 149300814903.0, "SAN": 58776848162.0, "BAQ": 56560742169.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-01", "ATN": 108262174489.0, "ATS": 100721129505.0, "BOS": 94141380984.0, "CNB": 58385099499.0, "CST": 74578401396.0, "VAL": 143728492789.0, "SAN": 54797291003.0, "BAQ": 54604875720.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-02", "ATN": 108759360112.0, "ATS": 103555947750.0, "BOS": 91154810897.0, "CNB": 56496678850.0, "CST": 72598079965.0, "VAL": 141310152667.0, "SAN": 54388148447.0, "BAQ": 53280285150.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-03", "ATN": 122058401863.0, "ATS": 116428544780.0, "BOS": 106611024466.0, "CNB": 66115821104.0, "CST": 86667665572.0, "VAL": 162851202711.0, "SAN": 65187787524.0, "BAQ": 62395258142.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-04", "ATN": 115249880087.0, "ATS": 110802394928.0, "BOS": 102393905041.0, "CNB": 64457525760.0, "CST": 86254252463.0, "VAL": 156775197987.0, "SAN": 67035878307.0, "BAQ": 61461140643.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-05", "ATN": 122554259662.0, "ATS": 118216999487.0, "BOS": 112171675961.0, "CNB": 66098449897.0, "CST": 82750437809.0, "VAL": 101908101785.0, "SAN": 62792032647.0, "BAQ": 63841557649.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-06", "ATN": 121278593823.0, "ATS": 117537111753.0, "BOS": 107451966732.0, "CNB": 66802104083.0, "CST": 88318483678.0, "VAL": 121814781258.0, "SAN": 59349053342.0, "BAQ": 63783048405.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-07", "ATN": 139045015116.0, "ATS": 131845049415.0, "BOS": 117688493445.0, "CNB": 76422852530.0, "CST": 105309349385.0, "VAL": 163935889843.0, "SAN": 66704537128.0, "BAQ": 71667077322.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-08", "ATN": 142715215365.0, "ATS": 134473431672.0, "BOS": 117428972443.0, "CNB": 77550999250.0, "CST": 106315955749.0, "VAL": 170496588937.0, "SAN": 68473681941.0, "BAQ": 69538396550.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-09", "ATN": 136618243559.0, "ATS": 130282072564.0, "BOS": 113612161447.0, "CNB": 75282288326.0, "CST": 103527266042.0, "VAL": 167224384378.0, "SAN": 66358945061.0, "BAQ": 69455190157.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-10", "ATN": 143698000313.0, "ATS": 141303401848.0, "BOS": 118079482121.0, "CNB": 80758453757.0, "CST": 110133415726.0, "VAL": 176429669402.0, "SAN": 67101064994.0, "BAQ": 71828162812.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-11", "ATN": 139787986176.0, "ATS": 137284187395.0, "BOS": 123356445112.0, "CNB": 80170704948.0, "CST": 105562550791.0, "VAL": 173999506138.0, "SAN": 64060264880.0, "BAQ": 70917649043.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2021-12", "ATN": 159066338348.0, "ATS": 154710477027.0, "BOS": 135145137219.0, "CNB": 90907997128.0, "CST": 123176801728.0, "VAL": 196535054613.0, "SAN": 73795558450.0, "BAQ": 86751374345.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-01", "ATN": 158691083182.0, "ATS": 152273709285.0, "BOS": 128889472084.0, "CNB": 88389718872.0, "CST": 118554395435.0, "VAL": 184998809485.0, "SAN": 72482166000.0, "BAQ": 82948162395.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-02", "ATN": 150094685783.0, "ATS": 141309835079.0, "BOS": 128249281135.0, "CNB": 86025960687.0, "CST": 115800769353.0, "VAL": 178438327098.0, "SAN": 70713029386.0, "BAQ": 80117239423.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-03", "ATN": 172786718992.0, "ATS": 161562501132.0, "BOS": 145807753023.0, "CNB": 97344165380.0, "CST": 132112647709.0, "VAL": 198169870185.0, "SAN": 82456620522.0, "BAQ": 94383980527.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-04", "ATN": 174028988366.0, "ATS": 162442398613.0, "BOS": 143112222724.0, "CNB": 99113478116.0, "CST": 135618282236.0, "VAL": 200743795492.0, "SAN": 83155898238.0, "BAQ": 97238458324.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-05", "ATN": 181806565877.0, "ATS": 172408360067.0, "BOS": 158595948791.0, "CNB": 103349989075.0, "CST": 143163911195.0, "VAL": 211499081004.0, "SAN": 90022063581.0, "BAQ": 103894923335.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-06", "ATN": 172857517513.0, "ATS": 160005084359.0, "BOS": 145616394858.0, "CNB": 97695967218.0, "CST": 135964236782.0, "VAL": 202616252518.0, "SAN": 87650952244.0, "BAQ": 99130415823.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-07", "ATN": 196426448353.0, "ATS": 179443964167.0, "BOS": 158088217089.0, "CNB": 108938147020.0, "CST": 154875473304.0, "VAL": 223026182811.0, "SAN": 97730575350.0, "BAQ": 109464734411.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-08", "ATN": 189439717748.0, "ATS": 175923717414.0, "BOS": 150045732602.0, "CNB": 106885773605.0, "CST": 150365139682.0, "VAL": 219621322034.0, "SAN": 97513581839.0, "BAQ": 109632216609.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-09", "ATN": 185399548400.0, "ATS": 173233638632.0, "BOS": 146177743398.0, "CNB": 105726839126.0, "CST": 149200096890.0, "VAL": 218806415490.0, "SAN": 97969456405.0, "BAQ": 110226564504.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-10", "ATN": 193543955815.0, "ATS": 186629913110.0, "BOS": 155171772740.0, "CNB": 113925732672.0, "CST": 167393101516.0, "VAL": 233667145614.0, "SAN": 104569940555.0, "BAQ": 118653459737.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-11", "ATN": 172145874439.0, "ATS": 174763335887.0, "BOS": 147184668557.0, "CNB": 108665395080.0, "CST": 157551802246.0, "VAL": 217536929669.0, "SAN": 101509167657.0, "BAQ": 113073304167.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2022-12", "ATN": 204618735142.0, "ATS": 197567193912.0, "BOS": 163003123603.0, "CNB": 122167188710.0, "CST": 185770165567.0, "VAL": 245781162704.0, "SAN": 117877445366.0, "BAQ": 141210631532.0, "EJE": 0.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-01", "ATN": 200603972337.0, "ATS": 188733656800.0, "BOS": 156630340241.0, "CNB": 115907319797.0, "CST": 176773218953.0, "VAL": 132760063885.0, "SAN": 112638882163.0, "BAQ": 133654868581.0, "EJE": 101643985542.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-02", "ATN": 190974224136.0, "ATS": 180526531366.0, "BOS": 158257059191.0, "CNB": 114220007914.0, "CST": 169420675014.0, "VAL": 129038084214.0, "SAN": 106192146702.0, "BAQ": 129267059996.0, "EJE": 100939060349.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-03", "ATN": 212955233556.0, "ATS": 199123376622.0, "BOS": 176264261625.0, "CNB": 126704569394.0, "CST": 187427105657.0, "VAL": 145269901255.0, "SAN": 117139001454.0, "BAQ": 146169250025.0, "EJE": 111114713133.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-04", "ATN": 222751255042.0, "ATS": 202350081291.0, "BOS": 180731221814.0, "CNB": 131181120132.0, "CST": 196336642550.0, "VAL": 149177741556.0, "SAN": 117930810342.0, "BAQ": 143958799802.0, "EJE": 114910478175.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-05", "ATN": 217430427476.0, "ATS": 199630763852.0, "BOS": 178819462917.0, "CNB": 126833326682.0, "CST": 183982591921.0, "VAL": 148737259625.0, "SAN": 115690317275.0, "BAQ": 144595477727.0, "EJE": 113495659618.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-06", "ATN": 210248939362.0, "ATS": 191670451429.0, "BOS": 169307934630.0, "CNB": 121118419076.0, "CST": 180548899538.0, "VAL": 145367988822.0, "SAN": 112596936241.0, "BAQ": 139929445264.0, "EJE": 109063244319.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-07", "ATN": 235402201180.0, "ATS": 211323824044.0, "BOS": 186493379338.0, "CNB": 130874835974.0, "CST": 201097108807.0, "VAL": 157903729760.0, "SAN": 122011748281.0, "BAQ": 152433933455.0, "EJE": 119916942350.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-08", "ATN": 223865731646.0, "ATS": 201867465865.0, "BOS": 183590942010.0, "CNB": 128067713737.0, "CST": 190127690298.0, "VAL": 152740895028.0, "SAN": 117630363946.0, "BAQ": 147151510741.0, "EJE": 115710731928.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-09", "ATN": 222667263050.0, "ATS": 198549251478.0, "BOS": 185066782924.0, "CNB": 126376050290.0, "CST": 187361038880.0, "VAL": 152411621597.0, "SAN": 117507720449.0, "BAQ": 146668355773.0, "EJE": 116774351363.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-10", "ATN": 227493224433.0, "ATS": 203832938595.0, "BOS": 186031131658.0, "CNB": 128842617059.0, "CST": 194024755239.0, "VAL": 155093908628.0, "SAN": 119439635996.0, "BAQ": 152241551517.0, "EJE": 119098522024.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-11", "ATN": 215776232839.0, "ATS": 195342099663.0, "BOS": 177824081860.0, "CNB": 124515552339.0, "CST": 184145714388.0, "VAL": 150386382110.0, "SAN": 115709716599.0, "BAQ": 144909911050.0, "EJE": 113847365259.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2023-12", "ATN": 249048589026.0, "ATS": 222912015795.0, "BOS": 193591032857.0, "CNB": 142939394287.0, "CST": 214355284236.0, "VAL": 171729991124.0, "SAN": 133883763677.0, "BAQ": 170178140793.0, "EJE": 132714118733.0, "SAB": 0.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-01", "ATN": 152571867994.0, "ATS": 206683773939.0, "BOS": 179435317220.0, "CNB": 132479588886.0, "CST": 194326629762.0, "VAL": 153931469113.0, "SAN": 122856977440.0, "BAQ": 153396830486.0, "EJE": 120873352788.0, "SAB": 77617183467.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-02", "ATN": 148582998394.0, "ATS": 201614738578.0, "BOS": 185224775150.0, "CNB": 130084131971.0, "CST": 191388147785.0, "VAL": 153190622374.0, "SAN": 119030640743.0, "BAQ": 151600793476.0, "EJE": 118396849563.0, "SAB": 72116800323.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-03", "ATN": 172133912058.0, "ATS": 228177387355.0, "BOS": 206436450198.0, "CNB": 148114772904.0, "CST": 222994842413.0, "VAL": 171149387830.0, "SAN": 132223616090.0, "BAQ": 170077964231.0, "EJE": 135658475764.0, "SAB": 83508861320.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-04", "ATN": 154247812605.0, "ATS": 207328835876.0, "BOS": 191097203344.0, "CNB": 133220975564.0, "CST": 196487449845.0, "VAL": 155567495310.0, "SAN": 123089751009.0, "BAQ": 153600566031.0, "EJE": 122291885218.0, "SAB": 74453465792.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-05", "ATN": 164487696616.0, "ATS": 219114420673.0, "BOS": 201251637889.0, "CNB": 141322917891.0, "CST": 208855217156.0, "VAL": 162809199804.0, "SAN": 128447474355.0, "BAQ": 162104596886.0, "EJE": 130804831610.0, "SAB": 79706805438.0, "ATO": 0.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-06", "ATN": 167609815052.0, "ATS": 116312020372.0, "BOS": 200544024991.0, "CNB": 142014343951.0, "CST": 213892137917.0, "VAL": 161950456373.0, "SAN": 129159417579.0, "BAQ": 164906618883.0, "EJE": 131694234496.0, "SAB": 80470243346.0, "ATO": 104440623518.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-07", "ATN": 168396129592.0, "ATS": 116854374728.0, "BOS": 206911914247.0, "CNB": 144149661660.0, "CST": 218156412228.0, "VAL": 163667374716.0, "SAN": 130471740524.0, "BAQ": 168128796993.0, "EJE": 135433027879.0, "SAB": 82130098845.0, "ATO": 105833405164.0, "VDU": 0.0, "BON": 0.0}, {"mes": "2024-08", "ATN": 168312159321.0, "ATS": 116901931758.0, "BOS": 207417682523.0, "CNB": 144122925457.0, "CST": 215767076796.0, "VAL": 167529662886.0, "SAN": 131372813129.0, "BAQ": 125025040531.0, "EJE": 136924006277.0, "SAB": 80554153701.0, "ATO": 105855504407.0, "VDU": 44272187477.0, "BON": 0.0}, {"mes": "2024-09", "ATN": 163444919696.0, "ATS": 114337633934.0, "BOS": 203059037487.0, "CNB": 140023797431.0, "CST": 205809930312.0, "VAL": 162456517923.0, "SAN": 127654860889.0, "BAQ": 121521918535.0, "EJE": 134749734618.0, "SAB": 77250804255.0, "ATO": 103444275974.0, "VDU": 42819400134.0, "BON": 0.0}, {"mes": "2024-10", "ATN": 168193899572.0, "ATS": 114896030977.0, "BOS": 94453538107.0, "CNB": 140362477646.0, "CST": 209533918645.0, "VAL": 167847486748.0, "SAN": 131938947944.0, "BAQ": 126288681926.0, "EJE": 136164530418.0, "SAB": 81779979155.0, "ATO": 105156571218.0, "VDU": 45781699503.0, "BON": 106353234500.0}, {"mes": "2024-11", "ATN": 164564123465.0, "ATS": 114916249267.0, "BOS": 94061257232.0, "CNB": 138254665375.0, "CST": 208936962253.0, "VAL": 166051422138.0, "SAN": 130980769600.0, "BAQ": 119776375077.0, "EJE": 134756717003.0, "SAB": 76723419296.0, "ATO": 103456020565.0, "VDU": 42949500995.0, "BON": 108209122746.0}, {"mes": "2024-12", "ATN": 182170741972.0, "ATS": 128490349187.0, "BOS": 103234581901.0, "CNB": 157056264473.0, "CST": 241343028359.0, "VAL": 185813235481.0, "SAN": 151887689137.0, "BAQ": 140438355929.0, "EJE": 153518040462.0, "SAB": 92925048790.0, "ATO": 115320676156.0, "VDU": 53349243552.0, "BON": 114556668390.0}, {"mes": "2025-01", "ATN": 167899000862.0, "ATS": 117095152204.0, "BOS": 95169487226.0, "CNB": 144248540714.0, "CST": 220146606107.0, "VAL": 167304474023.0, "SAN": 139240330005.0, "BAQ": 126892213386.0, "EJE": 140509717571.0, "SAB": 85274683395.0, "ATO": 107209353956.0, "VDU": 47062653979.0, "BON": 105168447977.0}, {"mes": "2025-02", "ATN": 159524028005.0, "ATS": 111931468017.0, "BOS": 93404930764.0, "CNB": 137489832168.0, "CST": 212319781588.0, "VAL": 160841009376.0, "SAN": 130846954726.0, "BAQ": 121876731214.0, "EJE": 130674578261.0, "SAB": 76821555584.0, "ATO": 101772142185.0, "VDU": 43915083129.0, "BON": 105690898981.0}, {"mes": "2025-03", "ATN": 185527818939.0, "ATS": 131476109174.0, "BOS": 106617885653.0, "CNB": 156908847819.0, "CST": 243937544267.0, "VAL": 182860850517.0, "SAN": 148853460349.0, "BAQ": 138511790286.0, "EJE": 145636924411.0, "SAB": 88739704952.0, "ATO": 118244090759.0, "VDU": 50380762398.0, "BON": 120154067994.0}, {"mes": "2025-04", "ATN": 170725992911.0, "ATS": 120601202551.0, "BOS": 99666977497.0, "CNB": 149796569702.0, "CST": 231246097363.0, "VAL": 173354311511.0, "SAN": 141961212792.0, "BAQ": 128455823946.0, "EJE": 136802242523.0, "SAB": 84744372627.0, "ATO": 109214963592.0, "VDU": 48476145766.0, "BON": 109980568629.0}, {"mes": "2025-05", "ATN": 184459642974.0, "ATS": 127739424048.0, "BOS": 107239090198.0, "CNB": 155391266626.0, "CST": 241817355998.0, "VAL": 186091843726.0, "SAN": 147155914573.0, "BAQ": 138748162127.0, "EJE": 149834997235.0, "SAB": 87441502967.0, "ATO": 116488832219.0, "VDU": 51011766368.0, "BON": 121030572485.0}, {"mes": "2025-06", "ATN": 182734531045.0, "ATS": 125196196827.0, "BOS": 106072459826.0, "CNB": 154382565244.0, "CST": 242412843372.0, "VAL": 183422401805.0, "SAN": 146229515800.0, "BAQ": 134980494275.0, "EJE": 150855167793.0, "SAB": 87712941946.0, "ATO": 115752087871.0, "VDU": 50392001699.0, "BON": 116417684757.0}, {"mes": "2025-07", "ATN": 177139578568.0, "ATS": 125357688234.0, "BOS": 107044944707.0, "CNB": 154414955649.0, "CST": 237727326665.0, "VAL": 183912863411.0, "SAN": 147302001490.0, "BAQ": 134011610143.0, "EJE": 154236567494.0, "SAB": 90102933266.0, "ATO": 117008762581.0, "VDU": 52770524847.0, "BON": 117650129724.0}, {"mes": "2025-08", "ATN": 187993214969.0, "ATS": 133026280871.0, "BOS": 112682064951.0, "CNB": 163345657902.0, "CST": 248154799712.0, "VAL": 192848702362.0, "SAN": 155234357354.0, "BAQ": 141837660313.0, "EJE": 161119449891.0, "SAB": 93353375584.0, "ATO": 120971489101.0, "VDU": 53657706433.0, "BON": 124230096558.0}, {"mes": "2025-09", "ATN": 174207168674.0, "ATS": 122735330929.0, "BOS": 105780717060.0, "CNB": 152786206726.0, "CST": 227538542202.0, "VAL": 180986698605.0, "SAN": 146598572215.0, "BAQ": 133621409571.0, "EJE": 149932414635.0, "SAB": 87479280880.0, "ATO": 113032190117.0, "VDU": 51255029729.0, "BON": 117925887416.0}, {"mes": "2025-10", "ATN": 180962995508.0, "ATS": 125501099313.0, "BOS": 107180125748.0, "CNB": 155786649283.0, "CST": 238480103208.0, "VAL": 186528922175.0, "SAN": 151434919555.0, "BAQ": 140800911551.0, "EJE": 153578629924.0, "SAB": 90144670010.0, "ATO": 117375441438.0, "VDU": 53121441818.0, "BON": 119744802030.0}, {"mes": "2025-11", "ATN": 180746842086.0, "ATS": 123607322298.0, "BOS": 108963318625.0, "CNB": 156000191049.0, "CST": 235019246293.0, "VAL": 186248678883.0, "SAN": 150450023103.0, "BAQ": 135696906746.0, "EJE": 158251806023.0, "SAB": 87037920795.0, "ATO": 116631660681.0, "VDU": 51339967579.0, "BON": 120274463743.0}, {"mes": "2025-12", "ATN": 194537558976.0, "ATS": 133636349770.0, "BOS": 114364944626.0, "CNB": 172857409366.0, "CST": 256727416143.0, "VAL": 208335994662.0, "SAN": 170251636425.0, "BAQ": 155394345429.0, "EJE": 176658171836.0, "SAB": 102432133627.0, "ATO": 125305514652.0, "VDU": 62477256246.0, "BON": 121431118765.0}, {"mes": "2026-01", "ATN": 181098419491.0, "ATS": 124801774703.0, "BOS": 107486132485.0, "CNB": 159960317651.0, "CST": 236219194690.0, "VAL": 189368914899.0, "SAN": 155981585068.0, "BAQ": 145319333017.0, "EJE": 163359891055.0, "SAB": 93450662219.0, "ATO": 117864945400.0, "VDU": 55370161284.0, "BON": 114680706578.0}, {"mes": "2026-02", "ATN": 175963304012.0, "ATS": 122915937867.0, "BOS": 107776222215.0, "CNB": 155216475376.0, "CST": 228557068022.0, "VAL": 184287764418.0, "SAN": 151071210295.0, "BAQ": 142214371123.0, "EJE": 157447543720.0, "SAB": 86480001742.0, "ATO": 115146890716.0, "VDU": 54042892001.0, "BON": 118156724088.0}, {"mes": "2026-03", "ATN": 197576699367.0, "ATS": 139892991428.0, "BOS": 122168439384.0, "CNB": 173739813058.0, "CST": 260255859746.0, "VAL": 210097890167.0, "SAN": 173485372583.0, "BAQ": 159705031064.0, "EJE": 178386457260.0, "SAB": 95574614398.0, "ATO": 128931809544.0, "VDU": 62520256402.0, "BON": 131213493966.0}, {"mes": "2026-04", "ATN": 185280734336.0, "ATS": 134074129355.0, "BOS": 117379898582.0, "CNB": 165521436568.0, "CST": 247646660479.0, "VAL": 200325395955.0, "SAN": 161036584935.0, "BAQ": 152029683345.0, "EJE": 166766959210.0, "SAB": 91131280424.0, "ATO": 124492534036.0, "VDU": 58295900931.0, "BON": 127281552298.0}, {"mes": "2026-05", "ATN": 205850398507.0, "ATS": 147634498577.0, "BOS": 129671552173.0, "CNB": 179705796455.0, "CST": 269963290128.0, "VAL": 211562867318.0, "SAN": 176508655428.0, "BAQ": 167335664300.0, "EJE": 187231826215.0, "SAB": 100289858804.0, "ATO": 136571332820.0, "VDU": 63168304243.0, "BON": 139231232255.0}, {"mes": "2026-06", "ATN": 194510444540.0, "ATS": 136841030813.0, "BOS": 120521358589.0, "CNB": 170227819818.0, "CST": 251077203670.0, "VAL": 200671945730.0, "SAN": 169260951744.0, "BAQ": 160569853004.0, "EJE": 175192834630.0, "SAB": 97701234737.0, "ATO": 128542452803.0, "VDU": 59640437615.0, "BON": 126830108554.0}, {"mes": "2026-07", "ATN": 201512802700.0, "ATS": 138797907740.0, "BOS": 125770519330.0, "CNB": 173514388522.0, "CST": 260073458134.0, "VAL": 202557843506.0, "SAN": 172430224903.0, "BAQ": 166193361982.0, "EJE": 180588050686.0, "SAB": 100673989997.0, "ATO": 132371999443.0, "VDU": 62776623055.0, "BON": 131838958816.0}]};   // {regions:[...], data:[{mes:'YYYY-MM', ATN:.., ...}]}
+const REGIONS = SALES.regions;
+// descarta meses sin venta (años iniciales sin datos en la vista)
+const DATA = SALES.data.filter(d=>REGIONS.some(r=>d[r]>0));
+const MONTHS_ES={1:'Ene',2:'Feb',3:'Mar',4:'Abr',5:'May',6:'Jun',7:'Jul',8:'Ago',9:'Sep',10:'Oct',11:'Nov',12:'Dic'};
+
+// Todas las cifras monetarias en BILLONES de COP (1e12) con 2 decimales.
+const fBil=new Intl.NumberFormat('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fP=new Intl.NumberFormat('es-CO',{maximumFractionDigits:1});
+const bil=v=>fBil.format((v||0)/1e12)+' B';
+const compact=bil, full=bil;
+const COLORS=['--c1','--c2','--c3','--c4','--c5','--c6','--c7'];
+
+// ---- derived aggregates ----
+const years=[...new Set(DATA.map(d=>d.mes.slice(0,4)))].sort();
+const lastMes=DATA[DATA.length-1].mes;
+const curYear=lastMes.slice(0,4);
+const lastM=+lastMes.slice(5,7);           // último mes ejecutado del año en curso
+function rowTotal(d){ return REGIONS.reduce((s,r)=>s+d[r],0); }
+function yearTotals(){ const y={}; DATA.forEach(d=>{const k=d.mes.slice(0,4); y[k]=(y[k]||0)+rowTotal(d);}); return y; }
+// total histórico por región -> top 7 fijos
+const regTotHist={}; REGIONS.forEach(r=>regTotHist[r]=DATA.reduce((s,d)=>s+d[r],0));
+const topRegions=[...REGIONS].sort((a,b)=>regTotHist[b]-regTotHist[a]).slice(0,7);
+const colorOf={}; topRegions.forEach((r,i)=>colorOf[r]=`var(${COLORS[i]})`);
+function seriesFor(){ return [...topRegions, 'Otras']; }
+function segColor(name){ return name==='Otras' ? 'var(--cother)' : colorOf[name]; }
+// valor por (año, serie) donde serie es top7 u 'Otras'
+function yearRegion(year){
+  const o={}; seriesFor().forEach(s=>o[s]=0);
+  DATA.filter(d=>d.mes.slice(0,4)===year).forEach(d=>{
+    REGIONS.forEach(r=>{ const key=topRegions.includes(r)?r:'Otras'; o[key]+=d[r]; });
+  });
+  return o;
+}
+// venta por region para año dado (13 regiones)
+function regValues(year){ const o={}; REGIONS.forEach(r=>o[r]=0);
+  DATA.filter(d=>d.mes.slice(0,4)===year).forEach(d=>REGIONS.forEach(r=>o[r]+=d[r])); return o; }
+// venta mensual (array 1..12) por año, total
+function monthlyTotals(year){ const a=Array(13).fill(0);
+  DATA.filter(d=>d.mes.slice(0,4)===year).forEach(d=>{a[+d.mes.slice(5,7)]+=rowTotal(d);}); return a; }
+function monthlyByRegion(year,region){ const a=Array(13).fill(null);
+  DATA.filter(d=>d.mes.slice(0,4)===year).forEach(d=>{a[+d.mes.slice(5,7)]=d[region];}); return a; }
+
+document.getElementById('rango').textContent=`Datos: ${DATA[0].mes} a ${lastMes} (${curYear} parcial hasta ${MONTHS_ES[lastM]}).`;
+
+// ---- forecast core ----
+function baseGrowth(){
+  const prev=String(+curYear-1);
+  let a=0,b=0;
+  DATA.forEach(d=>{ const y=d.mes.slice(0,4),m=+d.mes.slice(5,7);
+    if(m<=lastM){ if(y===curYear)a+=rowTotal(d); else if(y===prev)b+=rowTotal(d);} });
+  return b>0 ? a/b-1 : 0;
+}
+const state={year:curYear, gran:'anual', scen:'base', growth:null};
+const SCEN={pesimista:-5, base:0, optimista:5};   // pp sobre el crecimiento base (caja del boxplot)
+const WHISK=10;                                    // pp de los bigotes (escenarios extremos)
+function effGrowth(){ return state.growth!=null ? state.growth/100 : baseGrowth()+SCEN[state.scen]/100; }
+
+function forecastYear(){   // devuelve {ejec, proy, cierre, porRegion:{r:{ejec,proy,cierre}}, monthly2026:[...]}
+  const g=effGrowth(), prev=String(+curYear-1);
+  const prevVals={}; DATA.filter(d=>d.mes.slice(0,4)===prev).forEach(d=>{prevVals[+d.mes.slice(5,7)]=d;});
+  const curVals={};  DATA.filter(d=>d.mes.slice(0,4)===curYear).forEach(d=>{curVals[+d.mes.slice(5,7)]=d;});
+  const porRegion={}; REGIONS.forEach(r=>porRegion[r]={ejec:0,proy:0,cierre:0});
+  let ejec=0,proy=0; const monthly=Array(13).fill(null); const monthlyProj=Array(13).fill(null);
+  for(let m=1;m<=12;m++){
+    if(m<=lastM){ const d=curVals[m]; let mt=0; if(d){REGIONS.forEach(r=>{porRegion[r].ejec+=d[r];mt+=d[r];});} ejec+=mt; monthly[m]=mt; }
+    else { const d=prevVals[m]; let mt=0; if(d){REGIONS.forEach(r=>{const f=d[r]*(1+g);porRegion[r].proy+=f;mt+=f;});} proy+=mt; monthlyProj[m]=mt; }
+  }
+  REGIONS.forEach(r=>porRegion[r].cierre=porRegion[r].ejec+porRegion[r].proy);
+  return {g, ejec, proy, cierre:ejec+proy, porRegion, monthly, monthlyProj};
+}
+
+// ---- controls ----
+const selYear=document.getElementById('selYear');
+selYear.innerHTML=years.slice().reverse().map(y=>`<option value="${y}">${y}${y===curYear?' (parcial)':''}</option>`).join('');
+selYear.value=state.year; selYear.onchange=()=>{state.year=selYear.value; renderYearViews();};
+const segGran=document.getElementById('segGran');
+segGran.innerHTML=[['anual','Anual'],['mensual','Mensual (24m)']].map(([k,l])=>`<button data-g="${k}" aria-pressed="${k===state.gran}">${l}</button>`).join('');
+segGran.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.gran=b.dataset.g;
+  segGran.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===state.gran)); renderStack();});
+const segScen=document.getElementById('segScen');
+segScen.innerHTML=Object.keys(SCEN).map(k=>`<button data-s="${k}" aria-pressed="${k===state.scen}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+segScen.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.scen=b.dataset.s; state.growth=null;
+  document.getElementById('growth').value=(effGrowth()*100).toFixed(1);
+  segScen.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===state.scen)); renderForecast();});
+document.getElementById('growth').oninput=e=>{state.growth=parseFloat(e.target.value); renderForecast();};
+
+// ---- tooltip ----
+const tip=document.getElementById('tip');
+function attachTips(root){
+  root.querySelectorAll('[data-tip]').forEach(elm=>{
+    elm.addEventListener('mousemove',e=>{const p=elm.getAttribute('data-tip').split('|');
+      tip.innerHTML=`<b>${p[0]}</b><br>${p[1]}`+(p[2]?`<br><span style="opacity:.75">${p[2]}</span>`:'');
+      tip.style.opacity=1; let x=e.clientX+14,y=e.clientY+14;
+      if(x+tip.offsetWidth>innerWidth)x=e.clientX-tip.offsetWidth-14;
+      if(y+tip.offsetHeight>innerHeight)y=e.clientY-tip.offsetHeight-14;
+      tip.style.left=x+'px';tip.style.top=y+'px';});
+    elm.addEventListener('mouseleave',()=>tip.style.opacity=0);
+  });
+}
+
+// ---- KPIs + hero ----
+function renderKPIs(){
+  const yt=yearTotals(), g=baseGrowth();
+  const prev=String(+curYear-1);
+  const rv=regValues(curYear); const lead=Object.keys(rv).sort((a,b)=>rv[b]-rv[a])[0];
+  const totCur=yt[curYear]||0, totHist=Object.values(yt).reduce((a,b)=>a+b,0);
+  const gc=g>=0?'up':'down', ga=g>=0?'▲':'▼';
+  document.getElementById('kpis').innerHTML=[
+    [`Venta ${curYear} (ejec.)`,`<span class="cur">COP</span>${compact(totCur)}`,`acumulado Ene–${MONTHS_ES[lastM]}`],
+    [`Crecimiento YTD vs ${prev}`,`<span class="${gc}">${ga} ${fP.format(Math.abs(g*100))}%</span>`,'mismos meses'],
+    ['Regional líder',lead,`${fP.format(rv[lead]/Object.values(rv).reduce((a,b)=>a+b,0)*100)}% de ${curYear}`],
+    ['Venta histórica',`<span class="cur">COP</span>${compact(totHist)}`,`${years[0]}–${curYear}`],
+  ].map(([l,v,s])=>`<div class="card kpi"><div class="k-label">${l}</div><div class="k-val">${v}</div><div class="k-sub">${s}</div></div>`).join('');
+}
+
+// ---- stacked bar ----
+function renderStack(){
+  const svg=document.getElementById('stack'), ser=seriesFor();
+  let cats, valsBy;   // cats: etiquetas x; valsBy: {cat:{serie:val}}
+  if(state.gran==='anual'){
+    cats=years.slice(); valsBy={}; cats.forEach(y=>valsBy[y]=yearRegion(y));
+    document.getElementById('stackHint').textContent='Venta anual apilada por regional (top 7 + Otras) · '+curYear+' parcial';
+  } else {
+    const recent=DATA.slice(-24); cats=recent.map(d=>d.mes);
+    valsBy={}; recent.forEach(d=>{const o={}; ser.forEach(s=>o[s]=0);
+      REGIONS.forEach(r=>{const k=topRegions.includes(r)?r:'Otras'; o[k]+=d[r];}); valsBy[d.mes]=o;});
+    document.getElementById('stackHint').textContent='Venta mensual apilada (últimos 24 meses)';
+  }
+  const W=1000,H=380,pl=64,pr=16,pt=16,pb=48,pw=W-pl-pr,ph=H-pt-pb;
+  const totals=cats.map(c=>ser.reduce((s,k)=>s+valsBy[c][k],0));
+  const maxV=Math.max(...totals,1), n=cats.length, bw=pw/n*(state.gran==='anual'?0.62:0.78);
+  const xC=i=>pl+(i+0.5)*(pw/n), yS=v=>pt+ph-(v/maxV)*ph;
+  let s='';
+  for(let t=0;t<=4;t++){const v=maxV*t/4,y=yS(v);s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="var(--grid)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${compact(v)}</text>`;}
+  cats.forEach((c,i)=>{
+    let acc=0; const x=xC(i)-bw/2;
+    ser.forEach(k=>{const v=valsBy[c][k]; if(v<=0)return; const y0=yS(acc),y1=yS(acc+v); acc+=v;
+      const lbl=state.gran==='anual'?c:`${MONTHS_ES[+c.slice(5,7)]} ${c.slice(2,4)}`;
+      s+=`<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(0,y0-y1)}" fill="${segColor(k)}" data-tip="${k} · ${lbl}|COP ${full(v)}|${(v/totals[i]*100).toFixed(1)}% del mes/año"><title></title></rect>`;});
+  });
+  cats.forEach((c,i)=>{ if(state.gran==='mensual' && n>12 && i%2) return;
+    const lbl=state.gran==='anual'?c:`${MONTHS_ES[+c.slice(5,7)]}`;
+    s+=`<text x="${xC(i)}" y="${H-pb+18}" text-anchor="middle" fill="var(--muted)" font-size="${state.gran==='anual'?11:9}">${lbl}</text>`;
+    if(state.gran==='mensual' && (i===0||c.slice(5,7)==='01')) s+=`<text x="${xC(i)}" y="${H-pb+32}" text-anchor="middle" fill="var(--muted)" font-size="9">${c.slice(0,4)}</text>`;
+  });
+  s+=`<line x1="${pl}" y1="${pt+ph}" x2="${W-pr}" y2="${pt+ph}" stroke="var(--axis)"/>`;
+  svg.innerHTML=s; attachTips(svg);
+  document.getElementById('stackLeg').innerHTML=ser.map(k=>`<span class="lk"><span class="box" style="background:${segColor(k)}"></span>${k}</span>`).join('');
+}
+
+// ---- ranking bars (13 regiones) ----
+function renderRank(){
+  const rv=regValues(state.year), arr=REGIONS.map(r=>[r,rv[r]]).sort((a,b)=>b[1]-a[1]);
+  const max=arr[0][1]||1, tot=arr.reduce((s,x)=>s+x[1],0);
+  document.getElementById('rankHint').textContent=`Año ${state.year}`;
+  document.getElementById('rank').innerHTML=arr.map(([r,v])=>`<div class="bar-row">
+    <span class="name">${r}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${(v/max*100).toFixed(1)}%;background:${topRegions.includes(r)?segColor(r):'var(--accent)'}" data-tip="${r}|COP ${full(v)}|${(v/tot*100).toFixed(1)}% del año"></div></div>
+    <span class="val">${compact(v)}</span></div>`).join('');
+  attachTips(document.getElementById('rank'));
+}
+
+// ---- pie (donut) ----
+function renderPie(){
+  const o=yearRegion(state.year), ser=seriesFor(), tot=ser.reduce((s,k)=>s+o[k],0)||1;
+  const cx=160,cy=160,rO=120,rI=70; let a0=-Math.PI/2; let s='';
+  ser.forEach(k=>{const frac=o[k]/tot,a1=a0+frac*2*Math.PI;
+    const x0=cx+rO*Math.cos(a0),y0=cy+rO*Math.sin(a0),x1=cx+rO*Math.cos(a1),y1=cy+rO*Math.sin(a1);
+    const xi0=cx+rI*Math.cos(a1),yi0=cy+rI*Math.sin(a1),xi1=cx+rI*Math.cos(a0),yi1=cy+rI*Math.sin(a0);
+    const large=frac>0.5?1:0;
+    if(frac>0.0005) s+=`<path d="M${x0} ${y0} A${rO} ${rO} 0 ${large} 1 ${x1} ${y1} L${xi0} ${yi0} A${rI} ${rI} 0 ${large} 0 ${xi1} ${yi1} Z" fill="${segColor(k)}" stroke="var(--surface)" stroke-width="2" data-tip="${k} · ${state.year}|COP ${full(o[k])}|${(frac*100).toFixed(1)}%"/>`;
+    a0=a1;});
+  s+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" fill="var(--muted)" font-size="12">${state.year}</text>`;
+  s+=`<text x="${cx}" y="${cy+16}" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="700">${compact(tot)}</text>`;
+  document.getElementById('pie').innerHTML=s; attachTips(document.getElementById('pie'));
+  document.getElementById('pieHint').textContent=`Año ${state.year}`;
+  document.getElementById('pieLeg').innerHTML=ser.map(k=>`<span class="lk"><span class="box" style="background:${segColor(k)}"></span>${k} ${(o[k]/tot*100).toFixed(0)}%</span>`).join('');
+}
+
+// ---- forecast render ----
+function renderForecast(){
+  const f=forecastYear();
+  const scenTxt = state.growth!=null ? 'personalizado' : state.scen;
+  document.getElementById('hero').innerHTML=`
+    <div class="htxt"><div class="hl">¿Con cuánta venta neta cerrará D1 en ${curYear}?</div>
+      <div class="hv"><span class="cur">COP</span>${compact(f.cierre)}</div>
+      <div class="hs">Proyección de cierre = ejecutado + meses restantes · escenario ${scenTxt} · crecimiento ${fP.format(f.g*100)}%</div></div>
+    <div class="htxt" style="text-align:right"><div class="hl">Ejecutado a ${MONTHS_ES[lastM]} ${curYear}</div>
+      <div class="hv" style="font-size:26px"><span class="cur">COP</span>${compact(f.ejec)}</div>
+      <div class="hs">faltan ${12-lastM} meses por proyectar</div></div>`;
+  document.getElementById('fcHero').innerHTML=`
+    <div class="htxt"><div class="hl">Proyección cierre ${curYear}</div>
+      <div class="hv"><span class="cur">COP</span>${compact(f.cierre)}</div>
+      <div class="hs">Ejecutado ${compact(f.ejec)} + proyección ${compact(f.proy)} (${MONTHS_ES[lastM+1]||''}–Dic) · crecimiento aplicado ${fP.format(f.g*100)}%</div></div>
+    <div class="htxt" style="text-align:right"><div class="hl">vs ${(+curYear-1)}</div>
+      <div class="hv" style="font-size:26px">${(()=>{const yt=yearTotals(),prev=yt[String(+curYear-1)]||0;const gr=prev?f.cierre/prev-1:0;return `<span class="${gr>=0?'up':'down'}">${gr>=0?'▲':'▼'} ${fP.format(Math.abs(gr*100))}%</span>`;})()}</div>
+      <div class="hs">cierre proyectado vs año completo anterior</div></div>`;
+
+  // annual chart: años completos + curYear (ejec + proy apilado)
+  const yt=yearTotals(); const svg=document.getElementById('fcAnnual');
+  const W=1000,H=360,pl=64,pr=16,pt=16,pb=42,pw=W-pl-pr,ph=H-pt-pb;
+  const ys=years.slice(); const maxV=Math.max(...ys.map(y=>y===curYear?f.cierre:yt[y]),1);
+  const n=ys.length,bw=pw/n*0.6,xC=i=>pl+(i+0.5)*(pw/n),yS=v=>pt+ph-(v/maxV)*ph;
+  let s='';
+  for(let t=0;t<=4;t++){const v=maxV*t/4,y=yS(v);s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="var(--grid)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${compact(v)}</text>`;}
+  ys.forEach((y,i)=>{const x=xC(i)-bw/2;
+    if(y===curYear){
+      const ye=yS(f.ejec),yb=pt+ph; s+=`<rect x="${x}" y="${ye}" width="${bw}" height="${yb-ye}" fill="var(--accent)" data-tip="${y} ejecutado|COP ${full(f.ejec)}"/>`;
+      const yc=yS(f.cierre); s+=`<rect x="${x}" y="${yc}" width="${bw}" height="${ye-yc}" fill="url(#fchatch)" stroke="var(--accent)" data-tip="${y} proyección|COP ${full(f.proy)}"/>`;
+    } else { const yv=yS(yt[y]); s+=`<rect x="${x}" y="${yv}" width="${bw}" height="${pt+ph-yv}" fill="var(--accent)" opacity="0.55" data-tip="${y}|COP ${full(yt[y])}"/>`; }
+    s+=`<text x="${xC(i)}" y="${H-pb+16}" text-anchor="middle" fill="var(--muted)" font-size="10">${y}</text>`;});
+  s+=`<line x1="${pl}" y1="${pt+ph}" x2="${W-pr}" y2="${pt+ph}" stroke="var(--axis)"/>`;
+  s=`<defs><pattern id="fchatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--accent)" stroke-width="3"/></pattern></defs>`+s;
+  svg.innerHTML=s; attachTips(svg);
+
+  // monthly chart: 2025 barras + 2026 ejec barras + 2026 proy línea punteada
+  const prev=String(+curYear-1), m25=monthlyTotals(prev), fc=forecastYear();
+  const svg2=document.getElementById('fcMonthly');
+  const maxM=Math.max(...m25.slice(1),...fc.monthly.slice(1).map(v=>v||0),...fc.monthlyProj.slice(1).map(v=>v||0),1);
+  const pw2=pw,ph2=ph,xM=m=>pl+((m-0.5)/12)*pw2,yM=v=>pt+ph2-(v/maxM)*ph2,bw2=pw2/12*0.34;
+  let s2='';
+  for(let t=0;t<=4;t++){const v=maxM*t/4,y=yM(v);s2+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="var(--grid)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${compact(v)}</text>`;}
+  for(let m=1;m<=12;m++){
+    const x=xM(m); const y25=yM(m25[m]);
+    s2+=`<rect x="${x-bw2-1}" y="${y25}" width="${bw2}" height="${pt+ph2-y25}" fill="var(--c1)" data-tip="${MONTHS_ES[m]} ${prev}|COP ${full(m25[m])}"/>`;
+    if(fc.monthly[m]!=null){const y26=yM(fc.monthly[m]); s2+=`<rect x="${x+1}" y="${y26}" width="${bw2}" height="${pt+ph2-y26}" fill="var(--accent)" data-tip="${MONTHS_ES[m]} ${curYear} ejec.|COP ${full(fc.monthly[m])}"/>`;}
+  }
+  const proyPts=[]; for(let m=1;m<=12;m++){const v=fc.monthly[m]!=null?fc.monthly[m]:fc.monthlyProj[m]; if(v!=null)proyPts.push(`${xM(m).toFixed(1)},${yM(v).toFixed(1)}`);}
+  const firstProj=lastM; // conecta desde último ejecutado
+  const projOnly=[]; for(let m=firstProj;m<=12;m++){const v=fc.monthly[m]!=null?fc.monthly[m]:fc.monthlyProj[m]; if(v!=null)projOnly.push(`${xM(m).toFixed(1)},${yM(v).toFixed(1)}`);}
+  s2+=`<polyline points="${projOnly.join(' ')}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  for(let m=lastM+1;m<=12;m++){if(fc.monthlyProj[m]!=null)s2+=`<circle cx="${xM(m).toFixed(1)}" cy="${yM(fc.monthlyProj[m]).toFixed(1)}" r="3" fill="var(--c2)" data-tip="${MONTHS_ES[m]} ${curYear} proy.|COP ${full(fc.monthlyProj[m])}"/>`;}
+  for(let m=1;m<=12;m++)s2+=`<text x="${xM(m)}" y="${H-pb+16}" text-anchor="middle" fill="var(--muted)" font-size="9">${MONTHS_ES[m]}</text>`;
+  s2+=`<line x1="${pl}" y1="${pt+ph2}" x2="${W-pr}" y2="${pt+ph2}" stroke="var(--axis)"/>`;
+  svg2.innerHTML=s2; attachTips(svg2);
+  renderBoxMonthly(); renderBoxClose();
+  renderDetail();
+}
+
+// ---- scenario boxplots ----
+function drawBox(cx,w,s,yS,color){
+  const half=w/2, cap=half*0.5;
+  let g='';
+  g+=`<line x1="${cx}" y1="${yS(s.max)}" x2="${cx}" y2="${yS(s.min)}" stroke="var(--axis)" stroke-width="1.5"/>`;
+  g+=`<line x1="${cx-cap}" y1="${yS(s.max)}" x2="${cx+cap}" y2="${yS(s.max)}" stroke="var(--axis)" stroke-width="1.5"/>`;
+  g+=`<line x1="${cx-cap}" y1="${yS(s.min)}" x2="${cx+cap}" y2="${yS(s.min)}" stroke="var(--axis)" stroke-width="1.5"/>`;
+  const yq3=yS(s.q3),yq1=yS(s.q1);
+  g+=`<rect x="${cx-half}" y="${yq3}" width="${w}" height="${Math.max(1,yq1-yq3)}" fill="${color}" fill-opacity="0.32" stroke="${color}" stroke-width="1.5" rx="3"/>`;
+  g+=`<line x1="${cx-half}" y1="${yS(s.med)}" x2="${cx+half}" y2="${yS(s.med)}" stroke="${color}" stroke-width="2.6"/>`;
+  return g;
+}
+function scenBox(pv, ejec){   // s de un mes (pv=venta 2025 del mes) o del cierre (con ejec)
+  const b=baseGrowth(), val=g=>(ejec||0)+pv*(1+b+g/100);
+  return {min:val(-WHISK),q1:val(-5),med:val(0),q3:val(5),max:val(WHISK)};
+}
+function renderBoxMonthly(){
+  const svg=document.getElementById('boxMonthly'), prev=String(+curYear-1), pm=monthlyTotals(prev);
+  const rem=[]; for(let m=lastM+1;m<=12;m++) rem.push(m);
+  document.getElementById('boxHint').textContent=`Venta mensual restante (${MONTHS_ES[lastM+1]}–Dic) y cierre total · eje sin origen en 0 para ver la dispersión`;
+  if(!rem.length){ svg.innerHTML=`<text x="500" y="230" text-anchor="middle" fill="var(--muted)">Año completo — sin meses por proyectar</text>`; document.getElementById('boxClose').innerHTML=''; return; }
+  const boxes=rem.map(m=>({m, ref:pm[m], s:scenBox(pm[m],0)}));
+  const W=1000,H=460,pl=78,pr=22,pt=26,pb=42,pw=W-pl-pr,ph=H-pt-pb;
+  const lo=Math.min(...boxes.map(o=>o.s.min),...rem.map(m=>pm[m])), hi=Math.max(...boxes.map(o=>o.s.max));
+  const y0=lo*0.96,y1=hi*1.03,span=(y1-y0)||1,yS=v=>pt+ph-((v-y0)/span)*ph;
+  const n=boxes.length,bw=Math.min(64,pw/n*0.46),xC=i=>pl+(i+0.5)*(pw/n);
+  let s='';
+  for(let t=0;t<=4;t++){const v=y0+span*t/4,y=yS(v);s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="var(--grid)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${compact(v)}</text>`;}
+  boxes.forEach((o,i)=>{const x=xC(i);
+    s+=drawBox(x,bw,o.s,yS,'var(--accent)');
+    s+=`<circle cx="${x}" cy="${yS(o.ref)}" r="3.5" fill="none" stroke="var(--c1)" stroke-width="1.6"/>`;
+    s+=`<rect x="${x-bw/2}" y="${yS(o.s.max)}" width="${bw}" height="${Math.max(1,yS(o.s.min)-yS(o.s.max))}" fill="transparent" data-tip="${MONTHS_ES[o.m]} ${curYear} · escenarios|Base ${compact(o.s.med)}|Pesim ${compact(o.s.q1)} · Optim ${compact(o.s.q3)} · rango ${compact(o.s.min)}–${compact(o.s.max)} · 2025 ${compact(o.ref)}"/>`;
+    s+=`<text x="${x}" y="${yS(o.s.max)-7}" text-anchor="middle" fill="var(--ink-2)" font-size="10">${compact(o.s.med)}</text>`;
+    s+=`<text x="${x}" y="${H-pb+18}" text-anchor="middle" fill="var(--muted)" font-size="11">${MONTHS_ES[o.m]}</text>`;
+  });
+  s+=`<line x1="${pl}" y1="${pt+ph}" x2="${W-pr}" y2="${pt+ph}" stroke="var(--axis)"/>`;
+  svg.innerHTML=s; attachTips(svg);
+}
+function renderBoxClose(){
+  const svg=document.getElementById('boxClose'), prev=String(+curYear-1), pm=monthlyTotals(prev);
+  let rest=0; for(let m=lastM+1;m<=12;m++) rest+=pm[m];
+  const f=forecastYear(), ejec=f.ejec, st=scenBox(rest,ejec);
+  const sel=ejec+rest*(1+effGrowth());
+  const W=400,H=460,pl=96,pr=64,pt=28,pb=42,pw=W-pl-pr,ph=H-pt-pb;
+  const y0=Math.min(st.min,sel)*0.985,y1=Math.max(st.max,sel)*1.015,span=(y1-y0)||1,yS=v=>pt+ph-((v-y0)/span)*ph;
+  const cx=pl+pw/2,bw=Math.min(120,pw*0.62);
+  let s='';
+  for(let t=0;t<=4;t++){const v=y0+span*t/4,y=yS(v);s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="var(--grid)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${compact(v)}</text>`;}
+  s+=drawBox(cx,bw,st,yS,'var(--accent)');
+  s+=`<text x="${cx+bw/2+6}" y="${yS(st.max)+4}" fill="var(--ink-2)" font-size="11">${compact(st.max)}</text>`;
+  s+=`<text x="${cx+bw/2+6}" y="${yS(st.med)+4}" fill="var(--ink)" font-size="12" font-weight="700">${compact(st.med)}</text>`;
+  s+=`<text x="${cx+bw/2+6}" y="${yS(st.min)+4}" fill="var(--ink-2)" font-size="11">${compact(st.min)}</text>`;
+  s+=`<circle cx="${cx}" cy="${yS(sel)}" r="5.5" fill="var(--c2)" stroke="var(--surface)" stroke-width="1.5" data-tip="Escenario seleccionado|Cierre COP ${compact(sel)}|crecimiento ${fP.format(effGrowth()*100)}%"/>`;
+  s+=`<text x="${cx-bw/2-8}" y="${yS(sel)+4}" text-anchor="end" fill="var(--c2)" font-size="11" font-weight="700">sel. ▶</text>`;
+  s+=`<rect x="${cx-bw/2}" y="${yS(st.max)}" width="${bw}" height="${Math.max(1,yS(st.min)-yS(st.max))}" fill="transparent" data-tip="Cierre ${curYear} · escenarios|Base ${compact(st.med)}|Pesim ${compact(st.q1)} · Optim ${compact(st.q3)} · rango ${compact(st.min)}–${compact(st.max)}"/>`;
+  s+=`<text x="${cx}" y="${H-pb+18}" text-anchor="middle" fill="var(--muted)" font-size="11">Cierre ${curYear}</text>`;
+  svg.innerHTML=s; attachTips(svg);
+}
+
+// ---- detail table ----
+let sortKey='cierre',sortDir=-1;
+function renderDetail(){
+  const f=forecastYear(), yt=yearTotals(), prev=String(+curYear-1);
+  const rvPrev=regValues(prev);
+  let arr=REGIONS.map(r=>{
+    const ejec=f.porRegion[r].ejec, cierre=f.porRegion[r].cierre, prevFull=rvPrev[r]||0;
+    return {r, ejec, cierre, prevFull, yoy: prevFull? cierre/prevFull-1 : 0};
+  });
+  const totCierre=arr.reduce((s,x)=>s+x.cierre,0)||1;
+  arr.forEach(x=>x.share=x.cierre/totCierre);
+  arr.sort((a,b)=>{const x=a[sortKey],y=b[sortKey]; return (x>y?1:x<y?-1:0)*sortDir;});
+  const cols=[['r','Regional'],['prevFull',`${prev} (año)`],['ejec',`${curYear} ejec.`],['cierre',`${curYear} proy. cierre`],['yoy','Var% vs '+prev],['share','Part.']];
+  let h='<thead><tr>'+cols.map(([k,l])=>`<th data-k="${k}">${l}${sortKey===k?(sortDir<0?' ▾':' ▴'):''}</th>`).join('')+'</tr></thead>';
+  let b='<tbody>'+arr.map(x=>{const c=topRegions.includes(x.r)?segColor(x.r):'transparent';
+    return `<tr><td><span class="swatch" style="background:${c}"></span>${x.r}</td>
+      <td>${compact(x.prevFull)}</td><td>${compact(x.ejec)}</td><td>${compact(x.cierre)}</td>
+      <td class="${x.yoy>=0?'up':'down'}">${x.yoy>=0?'▲':'▼'} ${fP.format(Math.abs(x.yoy*100))}%</td>
+      <td>${fP.format(x.share*100)}%</td></tr>`;}).join('')+'</tbody>';
+  const tE=arr.reduce((s,x)=>s+x.ejec,0),tC=arr.reduce((s,x)=>s+x.cierre,0),tP=arr.reduce((s,x)=>s+x.prevFull,0);
+  const foot=`<tfoot><tr><td>Total</td><td>${compact(tP)}</td><td>${compact(tE)}</td><td>${compact(tC)}</td><td class="${tC>=tP?'up':'down'}">${tP?fP.format((tC/tP-1)*100):0}%</td><td>100%</td></tr></tfoot>`;
+  const t=document.getElementById('detail'); t.innerHTML=h+b+foot;
+  t.querySelectorAll('thead th').forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(k===sortKey)sortDir*=-1; else{sortKey=k;sortDir=(k==='r')?1:-1;} renderDetail();});
+}
+
+// ---- year-scoped views ----
+function renderYearViews(){ renderRank(); renderPie(); }
+
+// ---- init ----
+document.getElementById('growth').value=(baseGrowth()*100+SCEN[state.scen]/100*0).toFixed(1);
+document.getElementById('growth').placeholder=(baseGrowth()*100).toFixed(1);
+renderKPIs(); renderStack(); renderYearViews(); renderForecast();
+</script>
+</body>
+</html>

@@ -1,3 +1,4 @@
 .env
-.csv
-.xlsx
+*.csv
+*.xlsx
+__pycache__/

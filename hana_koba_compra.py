@@ -5,10 +5,13 @@ de pandas y exportación a Excel.
 Uso:
     py hana_koba_compra.py
 
-La contraseña se pide de forma segura (no queda en el script ni en el historial).
-También puede pasarse por la variable de entorno HANA_PASSWORD para ejecución
-desatendida:
-    $env:HANA_PASSWORD = "tu_clave"; py hana_koba_compra.py
+Credenciales: se leen del archivo .env (junto a este script):
+    HOST     = "..."
+    PORT     = 443
+    USER     = "..."
+    PASSWORD = "..."
+Si PASSWORD no está en .env, se pide de forma segura por consola (getpass) o se
+toma de la variable de entorno HANA_PASSWORD para ejecución desatendida.
 
 Requiere: hdbcli, pandas, openpyxl
     py -m pip install hdbcli pandas openpyxl
@@ -23,11 +26,30 @@ import pandas as pd
 from hdbcli import dbapi
 
 # --------------------------------------------------------------------------- #
-# Parámetros de conexión
+# Configuración de conexión (desde .env junto a este script)
 # --------------------------------------------------------------------------- #
-HOST = "256764ea-e4bd-402c-85fd-a0024e95cdd3.hna0.prod-us10.hanacloud.ondemand.com"
-PORT = 443
-USER = "PMEJIAV"
+ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+
+
+def load_env(path: str) -> dict:
+    """Lee .env; los valores pueden venir entre comillas (hay que quitarlas)."""
+    env = {}
+    if not os.path.exists(path):
+        return env
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip().strip('"').strip("'")
+    return env
+
+
+ENV = load_env(ENV_PATH)
+HOST = ENV.get("HOST", "")
+PORT = int(ENV.get("PORT", "443"))
+USER = ENV.get("USER", "")
 
 # --------------------------------------------------------------------------- #
 # Consulta
@@ -75,7 +97,8 @@ WHERE CD_EJERCICIO = '2026'
 
 
 def get_password() -> str:
-    pwd = os.environ.get("HANA_PASSWORD")
+    # Prioridad: .env -> variable de entorno HANA_PASSWORD -> prompt seguro
+    pwd = ENV.get("PASSWORD") or os.environ.get("HANA_PASSWORD")
     if pwd:
         return pwd
     return getpass.getpass(f"Contraseña para {USER}@HANA: ")
@@ -105,6 +128,10 @@ def fetch_dataframe(password: str) -> pd.DataFrame:
 
 
 def main() -> int:
+    if not HOST or not USER:
+        print(f"ERROR: faltan HOST/USER en {ENV_PATH}", file=sys.stderr)
+        return 1
+
     password = get_password()
 
     try:

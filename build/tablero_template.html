@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planeación de Tesorería — Cuentas por Pagar (COP + ME)</title>
+<style>
+  :root{
+    color-scheme: light;
+    --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
+    --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
+    --accent:#256abf; --accent-strong:#184f95;
+    --s0:#f3f2ee; --s1:#cde2fb; --s2:#9ec5f4; --s3:#6da7ec; --s4:#3987e5; --s5:#256abf; --s6:#184f95;
+    --series-2:#eb6834;
+    --good:#006300;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+      --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+      --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+      --accent:#3987e5; --accent-strong:#86b6ef;
+      --s0:#232321; --s1:#104281; --s2:#184f95; --s3:#1c5cab; --s4:#256abf; --s5:#3987e5; --s6:#5598e7;
+      --series-2:#d95926;
+      --good:#0ca30c;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+    --accent:#3987e5; --accent-strong:#86b6ef;
+    --s0:#232321; --s1:#104281; --s2:#184f95; --s3:#1c5cab; --s4:#256abf; --s5:#3987e5; --s6:#5598e7;
+    --series-2:#d95926;
+    --good:#0ca30c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--plane);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.45}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
+  header h1{font-size:22px;margin:0 0 4px;letter-spacing:-0.01em}
+  header p{margin:0;color:var(--ink-2);font-size:13px}
+  .src{margin-top:8px;color:var(--muted);font-size:12px}
+  code{background:var(--surface-2);padding:1px 5px;border-radius:4px;font-size:.92em}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+
+  .controls{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:flex-end;padding:16px;margin:20px 0}
+  .ctl{display:flex;flex-direction:column;gap:6px}
+  .ctl label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+  select,input[type=number],input[type=search]{background:var(--surface);color:var(--ink);border:1px solid var(--axis);border-radius:8px;
+    padding:8px 10px;font-size:13px;font-family:inherit}
+  select{min-width:170px}
+  input[type=number]{width:120px;font-variant-numeric:tabular-nums}
+  input[type=search]{min-width:210px}
+  .seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
+  .seg button{background:var(--surface);color:var(--ink-2);border:0;padding:8px 15px;font-size:13px;
+    font-family:inherit;cursor:pointer;font-weight:600;border-left:1px solid var(--axis)}
+  .seg button:first-child{border-left:0}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  .fx{transition:opacity .2s}
+  .fx.off{opacity:.35}
+  .reset{margin-left:auto;background:transparent;border:1px solid var(--axis);color:var(--ink-2);
+    border-radius:8px;padding:8px 14px;font-size:13px;font-family:inherit;cursor:pointer;align-self:flex-end}
+  .reset:hover{border-color:var(--accent);color:var(--accent)}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .kpi{padding:16px 18px}
+  .kpi .k-label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .kpi .k-val{font-size:25px;font-weight:700;margin-top:6px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+  .kpi .k-sub{font-size:12px;color:var(--ink-2);margin-top:2px}
+  .k-val .cur{font-size:13px;color:var(--muted);font-weight:600;margin-right:4px}
+
+  section{margin-bottom:26px}
+  .sec-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 12px;gap:12px;flex-wrap:wrap}
+  .sec-head h2{font-size:16px;margin:0;letter-spacing:-0.01em}
+  .sec-head .hint{font-size:12px;color:var(--muted)}
+
+  .matrix-wrap{overflow-x:auto;padding:6px}
+  table.mtx{border-collapse:collapse;width:100%;min-width:660px;font-variant-numeric:tabular-nums}
+  table.mtx th,table.mtx td{padding:8px 12px;text-align:right;font-size:13px;white-space:nowrap}
+  table.mtx thead th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;
+    letter-spacing:.04em;border-bottom:1px solid var(--grid)}
+  table.mtx thead th:first-child,table.mtx tbody th{text-align:left}
+  table.mtx tbody th{font-weight:600;color:var(--ink)}
+  .cell{border-radius:6px;color:var(--ink)}
+  .cell[data-lv="0"]{color:var(--muted)}
+  .cell[data-lv="4"],.cell[data-lv="5"],.cell[data-lv="6"]{color:#fff}
+  tr.tot th,tr.tot td{border-top:2px solid var(--axis);font-weight:700}
+  td.rowtot,th.coltot{font-weight:700;border-left:1px solid var(--grid)}
+  tr.ext th,tr.ext td{border-top:1px dashed var(--axis);font-weight:600}
+  td.extc{text-align:left;color:var(--muted);font-weight:400;font-size:12px}
+  .tagpill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+  .tagpill.fut{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+  .tagpill.ant{background:var(--surface-2);color:var(--muted)}
+
+  .bars{display:flex;flex-direction:column;gap:9px;padding:14px 16px}
+  .bar-row{display:grid;grid-template-columns:220px 1fr 110px;align-items:center;gap:12px}
+  .bar-row .name{font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-track{background:var(--surface-2);border-radius:5px;height:20px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:4px;min-width:2px;transition:width .25s}
+  .bar-row .val{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .dtable-wrap{overflow-x:auto}
+  table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  table.dt th,table.dt td{padding:9px 14px;font-size:13px;text-align:right;border-bottom:1px solid var(--grid)}
+  table.dt th:first-child,table.dt td:first-child{text-align:left}
+  table.dt thead th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;
+    letter-spacing:.04em;cursor:pointer;user-select:none}
+  table.dt thead th:hover{color:var(--accent)}
+  table.dt tbody tr:hover{background:var(--surface-2)}
+  .pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:600;
+    background:var(--surface-2);color:var(--ink-2);margin:1px}
+
+  .fc-controls{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:flex-end;padding:14px 16px;margin-bottom:14px}
+  .fc-chart{padding:12px 8px 4px}
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);padding:4px 16px 14px}
+  .legend .lk{display:inline-flex;align-items:center;gap:6px}
+  .lk .box{width:14px;height:14px;border-radius:3px;display:inline-block}
+  .lk .box.hatch{background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 3px,transparent 3px,transparent 6px);border:1px solid var(--accent)}
+  .lk .line{width:20px;height:0;border-top:2px dashed var(--series-2);display:inline-block}
+
+  .tooltip{position:fixed;pointer-events:none;z-index:50;background:var(--ink);color:var(--surface);
+    padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;opacity:0;transition:opacity .1s;
+    max-width:300px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .legend-note{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .sw{width:22px;height:12px;border-radius:3px;display:inline-block}
+  .notes{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+  .notes b{color:var(--ink-2)}
+  @media(max-width:820px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .bar-row{grid-template-columns:120px 1fr 92px}
+    .bar-row .name{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Planeación de Tesorería — Cuentas por Pagar (COP + Moneda Extranjera)</h1>
+    <p>Compras comprometidas agregadas por <b>semana del mes</b> (fecha de entrega), con vista consolidada en COP y proyección de egresos. Ejercicio __EJERCICIO__ · Periodo __PERIODO__.</p>
+    <p class="src">Fuente: <code>KOBA_COMPRA_ME2M_VIEW</code> — <code>comprasCOP.sql</code> (<code>= 'COP'</code>) + <code>comprasnotCOP.sql</code> (<code>&lt;&gt; 'COP'</code>). Valor = <code>VL_TOTAL_CALCULADO</code>. Cifras compactas: <b>k</b>=miles · <b>M</b>=millones · <b>B</b>=billones.</p>
+  </header>
+
+  <div class="card controls">
+    <div class="ctl">
+      <label>Moneda / Vista</label>
+      <div class="seg" id="segView"></div>
+    </div>
+    <div class="ctl fx" id="fxUSD">
+      <label>TRM USD→COP</label>
+      <input type="number" id="trmUSD" value="4000" min="0" step="10">
+    </div>
+    <div class="ctl fx" id="fxEUR">
+      <label>TRM EUR→COP</label>
+      <input type="number" id="trmEUR" value="4350" min="0" step="10">
+    </div>
+    <div class="ctl">
+      <label>Tipología de gasto</label>
+      <select id="selTipo"></select>
+    </div>
+    <div class="ctl">
+      <label>Categoría (texto breve)</label>
+      <select id="selCat"></select>
+    </div>
+    <div class="ctl">
+      <label>Centro</label>
+      <select id="selCentro"></select>
+    </div>
+    <div class="ctl">
+      <label>Buscar contraparte</label>
+      <input type="search" id="qProv" placeholder="nombre del proveedor…" autocomplete="off">
+    </div>
+    <div class="ctl">
+      <label>Proveedor</label>
+      <select id="selProv"></select>
+    </div>
+    <button class="reset" id="btnReset">Limpiar filtros</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <div class="sec-head">
+      <h2>Obligaciones por semana del mes</h2>
+      <div style="display:flex;gap:10px;align-items:center">
+        <label style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600">Mes de entrega</label>
+        <select id="selMes"></select>
+      </div>
+    </div>
+    <div class="card matrix-wrap"><table class="mtx" id="matrix"></table></div>
+    <div class="legend-note">
+      <span class="hint" id="mtxHint" style="margin-right:8px"></span>
+      <span>Menor</span>
+      <span><span class="sw" style="background:var(--s1)"></span><span class="sw" style="background:var(--s2)"></span><span class="sw" style="background:var(--s3)"></span><span class="sw" style="background:var(--s4)"></span><span class="sw" style="background:var(--s5)"></span><span class="sw" style="background:var(--s6)"></span></span>
+      <span>Mayor monto · S1: 1–7 · S2: 8–14 · S3: 15–21 · S4: 22–28 · S5: 29–31</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Forecasting de egresos</h2>
+      <span class="hint">Proyección por media móvil 3M ajustada por escenario</span>
+    </div>
+    <div class="card">
+      <div class="fc-controls">
+        <div class="ctl">
+          <label>Horizonte</label>
+          <select id="selHorizon">
+            <option value="3">3 meses</option>
+            <option value="6" selected>6 meses</option>
+            <option value="12">12 meses</option>
+          </select>
+        </div>
+        <div class="ctl">
+          <label>Base de proyección</label>
+          <div class="seg" id="segBase"></div>
+        </div>
+        <div class="ctl">
+          <label>Escenario</label>
+          <div class="seg" id="segScen"></div>
+        </div>
+        <div class="ctl">
+          <label>Crecimiento mensual %</label>
+          <input type="number" id="growth" value="0" step="1">
+        </div>
+      </div>
+      <div class="fc-chart"><svg id="fcSvg" viewBox="0 0 1000 340" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="legend">
+        <span class="lk"><span class="box" style="background:var(--accent)"></span>Comprometido (órdenes registradas)</span>
+        <span class="lk"><span class="box hatch"></span>Proyección</span>
+        <span class="lk"><span class="line"></span>Media móvil 3M</span>
+      </div>
+    </div>
+    <div class="kpis" id="fcKpis" style="margin-top:14px"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Saldo por proveedor — Top 12</h2>
+      <span class="hint" id="barsHint"></span>
+    </div>
+    <div class="card bars" id="bars"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Detalle por proveedor</h2>
+      <span class="hint">Clic en encabezados para ordenar</span>
+    </div>
+    <div class="card dtable-wrap"><table class="dt" id="detail"></table></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Notas metodológicas</h2></div>
+    <div class="card" style="padding:16px 18px">
+      <p class="notes">
+        <b>Fuente y alcance.</b> Órdenes de compra de <code>KOBA_COMPRA_ME2M_VIEW</code> para ejercicio __EJERCICIO__, periodo __PERIODO__. La data COP se agrega en HANA (≈15,5 M de líneas) por moneda × mes × semana × tipología × proveedor; la moneda extranjera se trae íntegra. El fraccionamiento por semana usa la <b>fecha de entrega</b> (<code>FE_EINDT</code>) como driver del egreso.<br>
+        <b>Obligaciones por mes.</b> La tabla de obligaciones se limita al <b>mes de entrega</b> seleccionado y lo desglosa por semana (S1–S5) y tipología. Las órdenes con entrega en meses anteriores o posteriores no se desglosan por semana: se resumen como <b>Compromiso anterior</b> y <b>Compromiso futuro</b> (totales etiquetados). El mes por defecto es el de mayor obligación; cámbielo con el selector.<br>
+        <b>Consolidado en COP.</b> Convierte USD y EUR a pesos con las TRM editables del encabezado (valores por defecto referenciales — ajústelos a la TRM del día). COP representa &gt;90% del valor consolidado.<br>
+        <b>Monedas sin código</b> (compras domésticas sin <code>CD_WAERS</code>) se consolidan como COP. Se excluyen líneas con valor 0.<br>
+        <b>Tipología</b> = clase de documento de compras (<code>CD_BSART</code>): NB = pedido estándar, ZIMP = importación; los demás códigos Z* corresponden a clases internas (traslados, consignación, devolución) y se muestran con su código SAP.<br>
+        <b>Forecasting.</b> Las barras sólidas son el egreso <b>comprometido</b> por mes de entrega (órdenes ya registradas) — el cronograma real de salida de caja; no son estimación. La proyección (barras rayadas) extiende el horizonte seleccionado a partir de una <b>base mensual</b> ajustada por el crecimiento del escenario. Base <i>Promedio 2026</i> = media de los meses con compromiso en la ventana (run-rate representativo, recomendado, pues el backlog de meses lejanos aún no tiene órdenes colocadas); base <i>3M reciente</i> = media móvil de los últimos 3 meses (refleja el agotamiento del backlog). Al ser un único periodo (__PERIODO__/__EJERCICIO__), la proyección es indicativa: recalíbrela con datos de más periodos.<br>
+        <b>Categoría.</b> Se deriva del texto breve (<code>TX_MATERIAL</code>) por reglas de palabras clave (curaduría en <code>build_tablero.py</code>): lácteos, bebidas, aseo, cuidado personal, abarrotes, etc. Lo no clasificado cae en <i>Otros</i>. Es una aproximación para navegar el gasto por tipo de producto.
+      </p>
+    </div>
+  </section>
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const DATA = __DATA__;
+const MONTHS_ES={1:'Ene',2:'Feb',3:'Mar',4:'Abr',5:'May',6:'Jun',7:'Jul',8:'Ago',9:'Sep',10:'Oct',11:'Nov',12:'Dic'};
+const TIPO_LABEL={NB:'Pedido estándar', ZIMP:'Importación'};
+function tipoTxt(t){ return TIPO_LABEL[t] ? `${t} · ${TIPO_LABEL[t]}` : t; }
+
+const state={view:'CONS', tipo:'', cat:'', centro:'', prov:'', qProv:'', mes:null, trmUSD:4000, trmEUR:4350, horizon:6, scen:'base', growth:0, baseMethod:'promedio'};
+const SCEN={pesimista:-5, base:0, optimista:5};
+const BASE_LABEL={promedio:'Promedio 2026', reciente:'3M reciente'};
+
+const fC=new Intl.NumberFormat('es-CO',{notation:'compact',maximumFractionDigits:2});
+const fF=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+function compact(v){ return fC.format(v||0); }
+function full(v){ return fF.format(Math.round(v||0)); }
+function dispCur(){ return state.view==='CONS'?'COP':state.view; }
+
+function recVal(r){
+  if(state.view==='CONS'){
+    if(r.m==='COP') return r.v;
+    if(r.m==='USD') return r.v*state.trmUSD;
+    if(r.m==='EUR') return r.v*state.trmEUR;
+    return 0;
+  }
+  return r.m===state.view ? r.v : null;
+}
+function inView(r){ return state.view==='CONS' ? true : r.m===state.view; }
+
+function filtered(){
+  const out=[];
+  for(const r of DATA){
+    if(!inView(r)) continue;
+    if(state.tipo && r.t!==state.tipo) continue;
+    if(state.cat && r.cat!==state.cat) continue;
+    if(state.centro && r.c!==state.centro) continue;
+    if(state.prov && r.p!==state.prov) continue;
+    if(state.qProv && !r.p.toLowerCase().includes(state.qProv)) continue;
+    const v=recVal(r); if(v==null) continue;
+    out.push({r,v});
+  }
+  return out;
+}
+
+// ---- controls ----
+const segView=document.getElementById('segView');
+const VIEWS=[['COP','COP'],['USD','USD'],['EUR','EUR'],['CONS','Consolidado (COP)']];
+segView.innerHTML=VIEWS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===state.view}">${l}</button>`).join('');
+segView.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.view=b.dataset.v; syncView(); refreshCat(); refreshCentro(); refreshProv(); render();});
+function syncView(){
+  segView.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===state.view));
+  const on = state.view==='CONS';
+  document.getElementById('fxUSD').classList.toggle('off',!on);
+  document.getElementById('fxEUR').classList.toggle('off',!on);
+}
+document.getElementById('trmUSD').oninput=e=>{state.trmUSD=+e.target.value||0; render();};
+document.getElementById('trmEUR').oninput=e=>{state.trmEUR=+e.target.value||0; render();};
+
+const selTipo=document.getElementById('selTipo');
+const tipos=[...new Set(DATA.map(d=>d.t))].sort();
+selTipo.innerHTML='<option value="">Todas</option>'+tipos.map(t=>`<option value="${t}">${tipoTxt(t)}</option>`).join('');
+selTipo.onchange=()=>{state.tipo=selTipo.value; refreshCat(); refreshCentro(); refreshProv(); render();};
+
+const selCat=document.getElementById('selCat');
+function refreshCat(){
+  const pool=DATA.filter(d=>inView(d)&&(!state.tipo||d.t===state.tipo));
+  const cats=[...new Set(pool.map(d=>d.cat))].sort((a,b)=>{
+    if(a==='Otros') return 1; if(b==='Otros') return -1;  // 'Otros' al final
+    return a.localeCompare(b,'es');
+  });
+  const cur=state.cat;
+  selCat.innerHTML='<option value="">Todas</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  if(cats.includes(cur)) selCat.value=cur; else state.cat='';
+}
+selCat.onchange=()=>{state.cat=selCat.value; refreshCentro(); refreshProv(); render();};
+
+const selCentro=document.getElementById('selCentro');
+function refreshCentro(){
+  const pool=DATA.filter(d=>inView(d)&&(!state.tipo||d.t===state.tipo)&&(!state.cat||d.cat===state.cat));
+  const cens=[...new Set(pool.map(d=>d.c))].sort((a,b)=>a.localeCompare(b,'es'));
+  const cur=state.centro;
+  selCentro.innerHTML='<option value="">Todos</option>'+cens.map(c=>`<option value="${c}">${c}</option>`).join('');
+  if(cens.includes(cur)) selCentro.value=cur; else state.centro='';
+}
+selCentro.onchange=()=>{state.centro=selCentro.value; refreshProv(); render();};
+
+const selProv=document.getElementById('selProv');
+function refreshProv(){
+  const pool=DATA.filter(d=>inView(d)&&(!state.tipo||d.t===state.tipo)&&(!state.cat||d.cat===state.cat)&&(!state.centro||d.c===state.centro)
+    &&(!state.qProv||d.p.toLowerCase().includes(state.qProv)));
+  const provs=[...new Set(pool.map(d=>d.p))].sort((a,b)=>a.localeCompare(b,'es'));
+  const cur=state.prov;
+  selProv.innerHTML='<option value="">Todos</option>'+provs.map(p=>`<option value="${p}">${p}</option>`).join('');
+  if(provs.includes(cur)) selProv.value=cur; else state.prov='';
+}
+selProv.onchange=()=>{state.prov=selProv.value; render();};
+
+const qProv=document.getElementById('qProv');
+qProv.oninput=()=>{ state.qProv=qProv.value.trim().toLowerCase(); state.prov=''; refreshProv(); render(); };
+
+document.getElementById('btnReset').onclick=()=>{
+  state.tipo='';state.cat='';state.centro='';state.prov='';state.qProv='';
+  selTipo.value='';qProv.value='';refreshCat();refreshCentro();refreshProv();render();
+};
+
+document.getElementById('selHorizon').onchange=e=>{state.horizon=+e.target.value; renderForecast(filtered());};
+const segBase=document.getElementById('segBase');
+segBase.innerHTML=Object.entries(BASE_LABEL).map(([k,l])=>`<button data-b="${k}" aria-pressed="${k===state.baseMethod}">${l}</button>`).join('');
+segBase.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  state.baseMethod=b.dataset.b;
+  segBase.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===state.baseMethod));
+  renderForecast(filtered());
+});
+const segScen=document.getElementById('segScen');
+segScen.innerHTML=Object.keys(SCEN).map(k=>`<button data-s="${k}" aria-pressed="${k===state.scen}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+segScen.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  state.scen=b.dataset.s; state.growth=SCEN[state.scen];
+  document.getElementById('growth').value=state.growth;
+  segScen.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===state.scen));
+  renderForecast(filtered());
+});
+document.getElementById('growth').oninput=e=>{state.growth=+e.target.value||0; renderForecast(filtered());};
+
+// ---- KPIs ----
+function renderKPIs(rows){
+  const total=rows.reduce((s,x)=>s+x.v,0);
+  const provN=new Set(rows.map(x=>x.r.p)).size;
+  const catN=new Set(rows.map(x=>x.r.cat)).size;
+  const lines=rows.reduce((s,x)=>s+x.r.n,0);
+  const avg=lines?total/lines:0;
+  const cur=dispCur();
+  document.getElementById('kpis').innerHTML=[
+    ['Total a pagar',`<span class="cur">${cur}</span>${compact(total)}`,'saldo comprometido'],
+    ['Proveedores',fF.format(provN),'con saldo'],
+    ['Líneas de pedido',compact(lines),`${catN} categorías`],
+    ['Ticket promedio / línea',`<span class="cur">${cur}</span>${compact(avg)}`,'valor medio'],
+  ].map(([l,v,s])=>`<div class="card kpi"><div class="k-label">${l}</div><div class="k-val">${v}</div><div class="k-sub">${s}</div></div>`).join('');
+}
+
+// ---- matrix (obligaciones del mes seleccionado) ----
+const selMes=document.getElementById('selMes');
+selMes.onchange=()=>{state.mes=+selMes.value; renderMatrix(filtered());};
+function monthLabel(k){ return `${MONTHS_ES[k%100]} ${Math.floor(k/100)}`; }
+function populateMes(monTot){
+  const keys=Object.keys(monTot).map(Number).sort((a,b)=>a-b);
+  if(!keys.length){ selMes.innerHTML='<option>—</option>'; state.mes=null; return keys; }
+  if(!keys.includes(state.mes)) state.mes=keys.reduce((a,b)=>monTot[b]>monTot[a]?b:a,keys[0]); // mes con mayor obligación
+  selMes.innerHTML=keys.map(k=>`<option value="${k}" ${k===state.mes?'selected':''}>${monthLabel(k)}</option>`).join('');
+  return keys;
+}
+function renderMatrix(rows){
+  const cur=dispCur();
+  // totales por mes (para selector y para anterior/futuro)
+  const monTot={}; rows.forEach(x=>{const k=x.r.y*100+x.r.mo; monTot[k]=(monTot[k]||0)+x.v;});
+  const keys=populateMes(monTot);
+  const t=document.getElementById('matrix');
+  if(!keys.length){ t.innerHTML='<tbody><tr><td style="text-align:center;color:var(--muted);padding:24px">Sin datos para los filtros seleccionados</td></tr></tbody>'; document.getElementById('mtxHint').textContent=''; return; }
+  const sel=state.mes;
+  document.getElementById('mtxHint').textContent=`${monthLabel(sel)} · montos en ${cur}`;
+  // desglose semana × tipología SOLO del mes seleccionado
+  const selRows=rows.filter(x=>x.r.y*100+x.r.mo===sel);
+  const tipos=[...new Set(selRows.map(x=>x.r.t))].sort();
+  const grid={}; tipos.forEach(tp=>grid[tp]=[0,0,0,0,0]);
+  const wk=[0,0,0,0,0]; let selTot=0;
+  selRows.forEach(x=>{grid[x.r.t][x.r.w-1]+=x.v; wk[x.r.w-1]+=x.v; selTot+=x.v;});
+  let max=0; tipos.forEach(tp=>grid[tp].forEach(v=>{if(v>max)max=v;}));
+  const lvl=v=>{if(v<=0)return 0;const r=v/max;return r<0.02?0:r<0.1?1:r<0.25?2:r<0.45?3:r<0.7?4:r<0.9?5:6;};
+  // compromisos fuera del mes (sin desglose semanal)
+  let ant=0,fut=0; keys.forEach(k=>{if(k<sel)ant+=monTot[k]; else if(k>sel)fut+=monTot[k];});
+  const gran=selTot||1;
+  let h='<thead><tr><th>Tipología</th>'+[1,2,3,4,5].map(w=>`<th>Semana ${w}</th>`).join('')+'<th class="coltot">Total mes</th></tr></thead>';
+  let b='<tbody>';
+  tipos.forEach(tp=>{
+    const rowTot=grid[tp].reduce((a,c)=>a+c,0);
+    b+=`<tr><th title="${tipoTxt(tp)}">${tp}</th>`;
+    grid[tp].forEach((v,i)=>{const lv=lvl(v),bg=v>0?`var(--s${lv})`:'transparent';
+      b+=`<td class="cell" data-lv="${lv}" style="background:${bg}" data-tip="${tipoTxt(tp)} · ${monthLabel(sel)} · Semana ${i+1}|${cur} ${full(v)}|${(v/gran*100).toFixed(1)}% del mes">${v>0?compact(v):'·'}</td>`;});
+    b+=`<td class="rowtot">${compact(rowTot)}</td></tr>`;
+  });
+  if(!tipos.length) b+='<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Sin obligaciones en el mes seleccionado</td></tr>';
+  b+='</tbody>';
+  let f='<tfoot>';
+  f+='<tr class="tot"><th>Total '+monthLabel(sel)+'</th>'+wk.map(v=>`<td>${compact(v)}</td>`).join('')+`<td class="rowtot">${compact(selTot)}</td></tr>`;
+  if(ant>0) f+=`<tr class="ext"><th><span class="tagpill ant">Compromiso anterior</span></th><td colspan="5" class="extc">meses previos a ${monthLabel(sel)} · sin desglose semanal</td><td class="rowtot">${compact(ant)}</td></tr>`;
+  if(fut>0) f+=`<tr class="ext"><th><span class="tagpill fut">Compromiso futuro</span></th><td colspan="5" class="extc">meses posteriores a ${monthLabel(sel)} · sin desglose semanal</td><td class="rowtot">${compact(fut)}</td></tr>`;
+  f+='</tfoot>';
+  t.innerHTML=h+b+f;
+  attachTips(t);
+}
+
+// ---- bars ----
+function renderBars(rows){
+  const cur=dispCur();
+  document.getElementById('barsHint').textContent=`Monto a pagar en ${cur}`;
+  const by={}; rows.forEach(x=>by[x.r.p]=(by[x.r.p]||0)+x.v);
+  const total=rows.reduce((s,x)=>s+x.v,0);
+  const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const max=arr.length?arr[0][1]:1;
+  const el=document.getElementById('bars');
+  if(!arr.length){el.innerHTML='<div style="color:var(--muted);padding:8px">Sin datos</div>';return;}
+  el.innerHTML=arr.map(([p,v])=>`<div class="bar-row">
+    <span class="name" title="${p}">${p}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${(v/max*100).toFixed(1)}%" data-tip="${p}|${cur} ${full(v)}|${total?(v/total*100).toFixed(1):0}% del total"></div></div>
+    <span class="val">${compact(v)}</span></div>`).join('');
+  attachTips(el);
+}
+
+// ---- detail ----
+let sortKey='v',sortDir=-1;
+function renderDetail(rows){
+  const cur=dispCur();
+  const by={};
+  rows.forEach(x=>{const p=x.r.p; if(!by[p])by[p]={p,v:0,n:0,tipos:new Set(),cats:new Set()}; const o=by[p]; o.v+=x.v; o.n+=x.r.n; o.tipos.add(x.r.t); o.cats.add(x.r.cat);});
+  const total=rows.reduce((s,x)=>s+x.v,0);
+  let arr=Object.values(by).map(o=>({...o,tipos:[...o.tipos],ncat:o.cats.size,part:total?o.v/total:0}));
+  arr.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (x>y?1:x<y?-1:0)*sortDir;});
+  const cols=[['p','Proveedor'],['tipos','Tipología'],['ncat','Categorías'],['n','Líneas'],['v',`Monto (${cur})`],['part','Participación']];
+  let h='<thead><tr>'+cols.map(([k,l])=>`<th data-k="${k}">${l}${sortKey===k?(sortDir<0?' ▾':' ▴'):''}</th>`).join('')+'</tr></thead>';
+  let b='<tbody>';
+  if(!arr.length) b+='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Sin datos</td></tr>';
+  arr.forEach(o=>{
+    const pills=o.tipos.sort().map(t=>`<span class="pill" title="${tipoTxt(t)}">${t}</span>`).join(' ');
+    b+=`<tr><td>${o.p}</td><td style="text-align:left">${pills}</td><td>${fF.format(o.ncat)}</td><td>${full(o.n)}</td><td>${compact(o.v)}</td><td>${(o.part*100).toFixed(1)}%</td></tr>`;
+  });
+  b+='</tbody>';
+  const t=document.getElementById('detail'); t.innerHTML=h+b;
+  t.querySelectorAll('thead th').forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(k===sortKey)sortDir*=-1; else{sortKey=k;sortDir=(k==='p')?1:-1;} renderDetail(filtered());});
+}
+
+// ---- forecast ----
+function renderForecast(rows){
+  const cur=dispCur();
+  const mm=new Map();
+  rows.forEach(x=>{const idx=x.r.y*12+(x.r.mo-1); mm.set(idx,(mm.get(idx)||0)+x.v);});
+  const svg=document.getElementById('fcSvg');
+  if(!mm.size){ svg.innerHTML=`<text x="500" y="170" text-anchor="middle" fill="var(--muted)" font-size="14">Sin datos</text>`; document.getElementById('fcKpis').innerHTML=''; return; }
+  const maxIdx=Math.max(...mm.keys());
+  const HIST=12, H=state.horizon, g=state.growth/100;
+  const start=maxIdx-HIST+1;
+  const hist=[]; for(let i=start;i<=maxIdx;i++) hist.push({idx:i,val:mm.get(i)||0,proj:false});
+  let base;
+  if(state.baseMethod==='reciente'){
+    const last3=hist.slice(-3).map(d=>d.val);
+    base=last3.reduce((a,b)=>a+b,0)/last3.length;
+  }else{ // promedio: media de los meses con datos en la ventana (run-rate representativo)
+    const pos=hist.filter(d=>d.val>0).map(d=>d.val);
+    base=pos.length?pos.reduce((a,b)=>a+b,0)/pos.length:0;
+  }
+  const proj=[];
+  for(let k=1;k<=H;k++){ proj.push({idx:maxIdx+k,val:base*Math.pow(1+g,k),proj:true}); }
+  const all=hist.concat(proj);
+  const ma=hist.map((d,i)=>{const s=hist.slice(Math.max(0,i-2),i+1); return s.reduce((a,b)=>a+b.val,0)/s.length;});
+  const W=1000,Hh=340,pl=96,pr=18,pt=18,pb=44, pw=W-pl-pr, ph=Hh-pt-pb;
+  const maxV=Math.max(...all.map(d=>d.val),1);
+  const n=all.length, bw=pw/n*0.62;
+  const xC=i=>pl + (i+0.5)*(pw/n);
+  const yS=v=>pt+ph-(v/maxV)*ph;
+  const lab=idx=>{const y=Math.floor(idx/12),m=idx%12+1; return `${MONTHS_ES[m]} ${String(y).slice(2)}`;};
+  let s='';
+  for(let t=0;t<=4;t++){const v=maxV*t/4,y=yS(v); s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="var(--grid)" stroke-width="1"/><text x="${pl-8}" y="${y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${compact(v)}</text>`;}
+  all.forEach((d,i)=>{
+    const x=xC(i)-bw/2, y=yS(d.val), hgt=pt+ph-y;
+    if(d.proj){
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${hgt}" rx="3" fill="url(#hatch)" stroke="var(--accent)" stroke-width="1" data-tip="${lab(d.idx)} (proyección)|${cur} ${full(d.val)}|escenario ${state.scen} · ${state.growth}%/mes"/>`;
+    }else{
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${hgt}" rx="3" fill="var(--accent)" data-tip="${lab(d.idx)}|${cur} ${full(d.val)}|comprometido"/>`;
+    }
+  });
+  const pts=ma.map((v,i)=>`${xC(i).toFixed(1)},${yS(v).toFixed(1)}`).join(' ');
+  s+=`<polyline points="${pts}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  ma.forEach((v,i)=>{s+=`<circle cx="${xC(i).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="2.6" fill="var(--series-2)"/>`;});
+  const divX=pl+HIST*(pw/n);
+  s+=`<line x1="${divX}" y1="${pt}" x2="${divX}" y2="${pt+ph}" stroke="var(--axis)" stroke-width="1" stroke-dasharray="2 3"/>`;
+  all.forEach((d,i)=>{ if(n>14 && i%2===1 && !d.proj) return; s+=`<text x="${xC(i)}" y="${Hh-pb+18}" text-anchor="middle" fill="var(--muted)" font-size="10">${lab(d.idx)}</text>`;});
+  s+=`<line x1="${pl}" y1="${pt+ph}" x2="${W-pr}" y2="${pt+ph}" stroke="var(--axis)" stroke-width="1"/>`;
+  const defs=`<defs><pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--accent)" stroke-width="3"/></pattern></defs>`;
+  svg.innerHTML=defs+s;
+  attachTips(svg);
+  const committed=hist.reduce((a,b)=>a+b.val,0);
+  const projTot=proj.reduce((a,b)=>a+b.val,0);
+  document.getElementById('fcKpis').innerHTML=[
+    ['Comprometido (12 meses)',`<span class="cur">${cur}</span>${compact(committed)}`,'órdenes registradas'],
+    ['Base mensual',`<span class="cur">${cur}</span>${compact(base)}`,BASE_LABEL[state.baseMethod]],
+    [`Proyección ${H} meses`,`<span class="cur">${cur}</span>${compact(projTot)}`,`escenario ${state.scen}`],
+    ['Egreso mensual proyectado',`<span class="cur">${cur}</span>${compact(proj.length?proj[proj.length-1].val:0)}`,`último mes (${lab(maxIdx+H)})`],
+  ].map(([l,v,s])=>`<div class="card kpi"><div class="k-label">${l}</div><div class="k-val">${v}</div><div class="k-sub">${s}</div></div>`).join('');
+}
+
+// ---- tooltip ----
+const tip=document.getElementById('tip');
+function attachTips(root){
+  root.querySelectorAll('[data-tip]').forEach(elm=>{
+    elm.addEventListener('mousemove',e=>{
+      const [a,b,c]=elm.getAttribute('data-tip').split('|');
+      tip.innerHTML=`<b>${a}</b><br>${b}`+(c?`<br><span style="opacity:.7">${c}</span>`:'');
+      tip.style.opacity=1;
+      let x=e.clientX+14,y=e.clientY+14;
+      if(x+tip.offsetWidth>innerWidth)x=e.clientX-tip.offsetWidth-14;
+      if(y+tip.offsetHeight>innerHeight)y=e.clientY-tip.offsetHeight-14;
+      tip.style.left=x+'px';tip.style.top=y+'px';
+    });
+    elm.addEventListener('mouseleave',()=>tip.style.opacity=0);
+  });
+}
+
+// ---- render ----
+function render(){
+  const rows=filtered();
+  renderKPIs(rows);
+  renderMatrix(rows);
+  renderForecast(rows);
+  renderBars(rows);
+  renderDetail(rows);
+}
+syncView(); refreshCat(); refreshCentro(); refreshProv(); render();
+</script>
+</body>
+</html>
